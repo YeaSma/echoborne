@@ -1,0 +1,39 @@
+# Metin dosyalarının satır sonları repoda LF olarak tutulur
+* text=auto
+
+*.cs       text diff=csharp
+*.asmdef   text
+*.json     text
+*.md       text
+*.yml      text
+*.csproj   text
+
+# Unity YAML dosyaları (sahne, prefab, ayar)
+*.unity    text merge=unityyamlmerge
+*.prefab   text merge=unityyamlmerge
+*.asset    text merge=unityyamlmerge
+*.mat      text
+*.anim     text
+*.controller text
+*.meta     text
+
+# İkili dosyalar: satır sonu dönüşümü yapılmaz, diff alınmaz
+*.bytes    binary
+*.png      binary
+*.jpg      binary
+*.jpeg     binary
+*.psd      binary
+*.tga      binary
+*.exr      binary
+*.fbx      binary
+*.glb      binary
+*.gltf     text
+*.obj      text
+*.wav      binary
+*.mp3      binary
+*.ogg      binary
+*.mp4      binary
+*.webm     binary
+*.ttf      binary
+*.otf      binary
+*.zip      binary
