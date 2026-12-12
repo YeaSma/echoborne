@@ -1,0 +1,19 @@
+{
+    "name": "Echoborne.Editor",
+    "rootNamespace": "Echoborne.EditorTools",
+    "references": [
+        "Echoborne.Runtime",
+        "Echoborne.Core"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

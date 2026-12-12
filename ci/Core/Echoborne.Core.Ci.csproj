@@ -1,19 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Unity'deki Echoborne.AI.Core assembly'sinin aynısını Unity'siz derler.
-       Kaynak tek yerde durur (Assets/Scripts/AI/Core); burada yalnız bağlanır.
+  <!-- Unity'deki motorsuz assembly'lerin (Echoborne.AI.Core, Echoborne.Core) aynısını Unity'siz derler.
+       Kaynaklar tek yerde durur (Assets/Scripts/.../Core); burada yalnız bağlanır.
        netstandard2.1 + C# 9: Unity 6'nın desteklediği seviyenin üstüne çıkılmasın diye. -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
-    <AssemblyName>Echoborne.AI.Core</AssemblyName>
-    <RootNamespace>Echoborne.AI</RootNamespace>
+    <AssemblyName>Echoborne.Core.Ci</AssemblyName>
+    <RootNamespace>Echoborne</RootNamespace>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Include="../../Assets/Scripts/AI/Core/**/*.cs" />
+    <Compile Include="../../Assets/Scripts/Gameplay/Core/**/*.cs" />
   </ItemGroup>
 
 </Project>

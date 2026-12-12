@@ -6,9 +6,22 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 
 ## Klasörler
 - `Assets/Scripts/AI/Core/`: DQN çekirdeği (`Echoborne.AI`). UnityEngine'e bağlı değildir.
-- `ci/`: Çekirdeği Unity'siz derleyen proje ve xUnit testleri. GitHub Actions bunları `dotnet test` ile çalıştırır.
+- `Assets/Scripts/Gameplay/Core/`: Oyun kuralları (bekleme süresi, kombo, can, kamera çerçevesi; `Echoborne.Gameplay`). UnityEngine'e bağlı değildir.
+- `Assets/Scripts/Gameplay/Runtime/`: Unity bileşenleri (oyuncu, silahlar, kamera).
+- `Assets/Editor/`: Sahneleri kuran Editor scriptleri.
+- `ci/`: Motorsuz çekirdekleri Unity'siz derleyen proje ve xUnit testleri. GitHub Actions bunları `dotnet test` ile çalıştırır.
+
+## Kontroller
+| Tuş | İş |
+| --- | --- |
+| WASD / oklar | Yürü |
+| Fare | Nişan |
+| Sol tık | Saldırı |
+| Sağ tık | Beceri |
+| Boşluk | Atılma |
+| Q | Silah değiştir |
 
 ## Testleri yerelde çalıştırma
 ```
-dotnet test ci/Core.Tests/Echoborne.AI.Core.Tests.csproj
+dotnet test ci/Core.Tests/Echoborne.Core.Tests.csproj
 ```

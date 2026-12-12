@@ -14,7 +14,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="../Core/Echoborne.AI.Core.Ci.csproj" />
+    <ProjectReference Include="../Core/Echoborne.Core.Ci.csproj" />
   </ItemGroup>
 
 </Project>
