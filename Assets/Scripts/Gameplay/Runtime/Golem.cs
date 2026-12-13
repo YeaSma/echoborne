@@ -68,7 +68,6 @@ namespace Echoborne.Gameplay
         private Vector3[][] collapsePos;
         private Quaternion[][] collapseRot;
         private int[] collapseRest;              // taşın yerde durduğu adım: öncesi hareket, sonrası ölü süre
-        private SphereCollider[] sleepColliders; // uyurken yerdeki iri taşların içinden geçilmez
         private Vector3 bodyScale;
         private Vector3 coreSlot;
         private Vector3[] seamScale;
@@ -224,7 +223,8 @@ namespace Echoborne.Gameplay
         }
 
         // Uyku: taşlar yerde, kıpırtısız, koru sönük. Can listesinden çıkar ki kamera uyuyana dönmesin,
-        // gövde kapsülü kapanır ki oyuncu boş yerde görünmez duvara takılmasın.
+        // gövde kapsülü kapanır ki oyuncu boş yerde görünmez duvara takılmasın. Yatan taşların çarpışması da
+        // yoktur: oyuncu ve B'ler aralarında dövüşürken takılıyordu.
         private void FallAsleep()
         {
             IsAsleep = true;
@@ -232,19 +232,6 @@ namespace Echoborne.Gameplay
             body.enabled = false;
             warnEmber = 0.015f;
             SetEmber(warnEmber);
-            sleepColliders = new SphereCollider[stones.Length];
-            for (int i = 0; i < stones.Length; i++)
-            {
-                Bounds b = LyingBounds(i);
-                float r = (b.extents.x + b.extents.z) * 0.5f * 0.85f;
-                if (r < 0.25f)
-                    continue; // küçük taşın üstünden yürünür
-                Vector3 s = stones[i].lossyScale;
-                SphereCollider c = stones[i].gameObject.AddComponent<SphereCollider>();
-                c.center = stones[i].InverseTransformPoint(b.center);
-                c.radius = r / Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
-                sleepColliders[i] = c;
-            }
         }
 
         // Uyuyan golemi uyandırır: taşlar titrer, toplanır, savaş başlar.
@@ -255,9 +242,6 @@ namespace Echoborne.Gameplay
             IsAsleep = false;
             phaseStart = Time.time;
             health.enabled = true;
-            foreach (SphereCollider c in sleepColliders)
-                if (c != null) Destroy(c);
-            sleepColliders = null;
         }
 
         // ---------------- evreler ----------------
