@@ -8,7 +8,7 @@ on:
 
 jobs:
   core-tests:
-    name: Yapay zekâ çekirdeği testleri
+    name: Motorsuz çekirdek testleri
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -18,7 +18,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Çekirdeği netstandard2.1 / C# 9 ile derle
-        run: dotnet build ci/Core/Echoborne.AI.Core.Ci.csproj -c Release
+        run: dotnet build ci/Core/Echoborne.Core.Ci.csproj -c Release
 
       - name: Testler
-        run: dotnet test ci/Core.Tests/Echoborne.AI.Core.Tests.csproj -c Release --logger "console;verbosity=normal"
+        run: dotnet test ci/Core.Tests/Echoborne.Core.Tests.csproj -c Release --logger "console;verbosity=normal"
