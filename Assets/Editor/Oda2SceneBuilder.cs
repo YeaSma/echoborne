@@ -29,7 +29,7 @@ namespace Echoborne.EditorTools
 
             Oda2Environment.Build();
             GameObject player = ArenaSceneBuilder.BuildPlayer(cloth, scarf, steel);
-            // Oda 1'den gelen tünelin ağzında, odaya bakar
+            // Oda 1'den gelen merdivenin başında, odaya bakar
             player.transform.SetPositionAndRotation(Oda2Environment.PlayerSpawn, Quaternion.Euler(0f, 90f, 0f));
             Camera cam = ArenaSceneBuilder.BuildCamera(player.transform);
             cam.backgroundColor = LavKit.FogColor;   // uzak kenarda dikiş kalmasın
@@ -38,7 +38,11 @@ namespace Echoborne.EditorTools
             DebugHud hudComp = hud.AddComponent<DebugHud>();
             LavKit.Set(hudComp, "player", player.GetComponent<PlayerController>());
             LavKit.Set(player.GetComponent<KeyboardMouseInput>(), "aimCamera", cam);
-            BuildEnemies();
+            BossAwakening flow = BuildEnemies();
+            StairGate gate = Oda2Environment.BuildStairGate();
+            ArenaSceneBuilder.SetField(gate, "spawner", flow.GetComponent<GolemSpawner>());
+            ArenaSceneBuilder.SetField(gate, "boss", flow.Boss);
+            ArenaSceneBuilder.SetField(gate, "hud", hudComp);
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -49,7 +53,7 @@ namespace Echoborne.EditorTools
 
         // B mobları odada doğar; boss C dağılmış taşlar hâlinde uyur, yeterince B ölünce dirilir.
         // Sahnede C bütün görünür, taşları oyun başlarken dağılır.
-        private static void BuildEnemies()
+        private static BossAwakening BuildEnemies()
         {
             Golem mob = DungeonKit.BuildStoneGolem(DungeonKit.MobB);
             Golem bossPrefab = DungeonKit.BuildStoneGolem(DungeonKit.BossC);
@@ -80,6 +84,7 @@ namespace Echoborne.EditorTools
             BossAwakening flow = go.AddComponent<BossAwakening>();
             ArenaSceneBuilder.SetField(flow, "spawner", spawner);
             ArenaSceneBuilder.SetField(flow, "boss", golem);
+            return flow;
         }
 
         // batch modda çağrılır: hata olursa Unity 1 koduyla kapanır

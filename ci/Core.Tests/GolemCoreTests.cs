@@ -90,6 +90,26 @@ namespace Echoborne.Gameplay.Tests
         }
     }
 
+    public class RoomPassageTests
+    {
+        [Fact]
+        public void Girince_kapanir_boss_olunce_acilir_yukari_cikan_ayrilir()
+        {
+            RoomPassage p = new RoomPassage();
+            Assert.Equal(PassageState.Entering, p.State);
+            Assert.False(p.Tick(false, false, true));   // merdivenin başında başlamak çıkış sayılmaz
+            Assert.True(p.Tick(true, false, false));
+            Assert.Equal(PassageState.Closed, p.State);
+            Assert.False(p.Tick(true, false, true));    // boss yaşarken çıkılmaz
+            Assert.True(p.Tick(true, true, false));
+            Assert.Equal(PassageState.Open, p.State);
+            Assert.False(p.Tick(true, true, false));
+            Assert.True(p.Tick(false, true, true));
+            Assert.Equal(PassageState.Left, p.State);
+            Assert.False(p.Tick(true, true, true));     // bir kez ayrılır
+        }
+    }
+
     public class AwakeningCounterTests
     {
         [Fact]

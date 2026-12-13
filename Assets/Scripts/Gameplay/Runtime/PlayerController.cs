@@ -59,6 +59,13 @@ namespace Echoborne.Gameplay
         // bot ya da test girişi takmak için
         public void SetInput(IPlayerInput source) { input = source; }
 
+        // bundan sonra ölünce burada doğar
+        public void SetSpawn(Vector3 position, Quaternion rotation)
+        {
+            spawnPosition = position;
+            spawnRotation = rotation;
+        }
+
         private IPlayerInput PickInput()
         {
             // etkin bir ScriptedPlayerInput varsa o (bot/test), yoksa klavye-fare

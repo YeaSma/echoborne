@@ -29,6 +29,7 @@ namespace Echoborne.Gameplay
         public IReadOnlyList<Golem> Alive { get { return alive; } }
         public int TotalSpawned { get; private set; }
         public int SpawnLimit { get; set; }          // kendiliğinden en çok bu kadar golem doğar; 0 = sınırsız
+        public bool Hold { get; set; }               // true iken kendiliğinden doğurmaz (oyuncu odaya girene kadar)
         public event System.Action GolemDied;
 
         private void Awake()
@@ -41,7 +42,6 @@ namespace Echoborne.Gameplay
 
         private void Start()
         {
-            schedule = new SpawnSchedule(maxAlive, interval, firstDelay, Time.time);
             PlayerController pc = FindAnyObjectByType<PlayerController>();
             if (pc != null)
                 player = pc.transform;
@@ -50,8 +50,10 @@ namespace Echoborne.Gameplay
         private void Update()
         {
             alive.RemoveAll(g => g == null || g.Health.IsDead);
-            if (!autoRun || prefab == null || (SpawnLimit > 0 && TotalSpawned >= SpawnLimit))
+            if (Hold || !autoRun || prefab == null || (SpawnLimit > 0 && TotalSpawned >= SpawnLimit))
                 return;
+            if (schedule == null) // ilk doğuş gecikmesi doğurucu serbest kalınca başlar
+                schedule = new SpawnSchedule(maxAlive, interval, firstDelay, Time.time);
             if (schedule.Tick(Time.time, alive.Count))
                 SpawnNow();
         }

@@ -9,6 +9,9 @@ namespace Echoborne.Gameplay
         [SerializeField] private PlayerController player;
 
         private GUIStyle style;
+        private GUIStyle big;
+
+        public string Message { get; set; }   // ekranın ortasında geçici yazı
 
         private void OnGUI()
         {
@@ -32,6 +35,12 @@ namespace Echoborne.Gameplay
                 "WASD yürü · fare nişan · sol tık saldırı · sağ tık beceri · boşluk atılma · Q silah";
 
             GUI.Label(new Rect(16, 12, 900, 140), text, style);
+
+            if (string.IsNullOrEmpty(Message))
+                return;
+            if (big == null)
+                big = new GUIStyle(style) { fontSize = 44, alignment = TextAnchor.MiddleCenter };
+            GUI.Label(new Rect(0, Screen.height * 0.3f, Screen.width, 80), Message, big);
         }
 
         private static string Ready(float cooldown01)
