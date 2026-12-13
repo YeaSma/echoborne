@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Echoborne.Gameplay;
+using Xunit;
+
+namespace Echoborne.Gameplay.Tests
+{
+    public class SpawnPickerTests
+    {
+        private static readonly Vector3[] Obstacles =
+        {
+            new Vector3(-7f, 9.5f, 1.5f), new Vector3(7f, 9.5f, 1.5f), new Vector3(0f, 0f, 2f),
+        };
+
+        [Fact]
+        public void Secilen_nokta_her_kurala_uyar()
+        {
+            SpawnRules rules = SpawnRules.Default;
+            Vector2 player = new Vector2(0f, -6f);
+            List<Vector2> occupied = new List<Vector2> { new Vector2(5f, 5f) };
+            Random rng = new Random(3);
+            for (int i = 0; i < 500; i++)
+            {
+                Assert.True(SpawnPicker.TryPick(rng, rules, player, Obstacles, occupied, out Vector2 p));
+                float extent = rules.Half - rules.WallMargin;
+                Assert.InRange(p.X, -extent, extent);
+                Assert.InRange(p.Y, -extent, extent);
+                Assert.True(Vector2.Distance(p, player) >= rules.MinPlayerDistance);
+                Assert.True(Vector2.Distance(p, occupied[0]) >= rules.MinOtherDistance);
+                foreach (Vector3 o in Obstacles)
+                    Assert.True(Vector2.Distance(p, new Vector2(o.X, o.Y)) >= o.Z + rules.BodyRadius);
+            }
+        }
+
+        [Fact]
+        public void Ayni_tohum_ayni_nokta_farkli_tohum_farkli_nokta()
+        {
+            SpawnRules rules = SpawnRules.Default;
+            SpawnPicker.TryPick(new Random(11), rules, Vector2.Zero, Obstacles, null, out Vector2 a);
+            SpawnPicker.TryPick(new Random(11), rules, Vector2.Zero, Obstacles, null, out Vector2 b);
+            SpawnPicker.TryPick(new Random(12), rules, Vector2.Zero, Obstacles, null, out Vector2 c);
+            Assert.Equal(a, b);
+            Assert.NotEqual(a, c);
+        }
+
+        [Fact]
+        public void Noktalar_alana_dagilir_sabit_bir_yere_yigilmaz()
+        {
+            SpawnRules rules = SpawnRules.Default;
+            Random rng = new Random(5);
+            int[] quadrant = new int[4];
+            for (int i = 0; i < 400; i++)
+            {
+                SpawnPicker.TryPick(rng, rules, new Vector2(0f, -6f), Obstacles, null, out Vector2 p);
+                quadrant[(p.X >= 0f ? 1 : 0) + (p.Y >= 0f ? 2 : 0)]++;
+            }
+            foreach (int q in quadrant)
+                Assert.True(q > 50, "bir çeyrek neredeyse hiç seçilmiyor");
+        }
+
+        [Fact]
+        public void Yer_yoksa_false_doner()
+        {
+            SpawnRules rules = SpawnRules.Default;
+            rules.MinPlayerDistance = 100f; // oyuncudan 100 m uzak nokta arenada yok
+            Assert.False(SpawnPicker.TryPick(new Random(1), rules, Vector2.Zero, null, null, out _));
+        }
+    }
+
+    public class SpawnScheduleTests
+    {
+        [Fact]
+        public void Ilk_dogus_gecikmeden_sonra_sonra_aralikla()
+        {
+            SpawnSchedule s = new SpawnSchedule(3, 4f, 2f, 0f);
+            Assert.False(s.Tick(1.9f, 0));
+            Assert.True(s.Tick(2f, 0));
+            Assert.False(s.Tick(5.9f, 1));
+            Assert.True(s.Tick(6f, 1));
+        }
+
+        [Fact]
+        public void Dolu_arenada_dogmaz_yer_acilinca_nefes_payi_bekler()
+        {
+            SpawnSchedule s = new SpawnSchedule(2, 4f, 0f, 0f);
+            Assert.True(s.Tick(0f, 0));
+            Assert.True(s.Tick(4f, 1));
+            Assert.False(s.Tick(20f, 2));   // dolu
+            Assert.False(s.Tick(21f, 1));   // biri 21. saniyede öldü: hemen değil
+            Assert.False(s.Tick(23.9f, 1));
+            Assert.True(s.Tick(24f, 1));    // dolu olduğu son andan (20) 4 sn sonra
+        }
+
+        [Fact]
+        public void Gecersiz_ayarlar_reddedilir()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new SpawnSchedule(0, 1f, 0f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new SpawnSchedule(1, -1f, 0f, 0f));
+        }
+    }
+
+    public class SlamAreaTests
+    {
+        private static readonly Vector2 Pos = new Vector2(0f, 0f);
+        private static readonly Vector2 Fwd = new Vector2(0f, 1f);
+        private const float Offset = 1.2f, Radius = 3f;
+
+        [Fact]
+        public void Merkez_golemin_onunde()
+        {
+            Assert.Equal(new Vector2(0f, 1.2f), SlamArea.Center(Pos, Fwd, Offset));
+            Assert.Equal(new Vector2(0f, 1.2f), SlamArea.Center(Pos, new Vector2(0f, 5f), Offset)); // yön boyu önemsiz
+            Assert.Equal(Pos, SlamArea.Center(Pos, Vector2.Zero, Offset));
+        }
+
+        [Fact]
+        public void Yanda_ve_arkada_duran_da_alanin_icindeyse_vurulur()
+        {
+            Assert.True(SlamArea.Hits(Pos, Fwd, Offset, Radius, new Vector2(2.5f, 0f)));   // tam yanda
+            Assert.True(SlamArea.Hits(Pos, Fwd, Offset, Radius, new Vector2(0f, -1.5f)));  // arkada
+            Assert.True(SlamArea.Hits(Pos, Fwd, Offset, Radius, new Vector2(0f, 4.1f)));   // önde, kenarda
+        }
+
+        [Fact]
+        public void Alanin_disi_vurulmaz()
+        {
+            Assert.False(SlamArea.Hits(Pos, Fwd, Offset, Radius, new Vector2(0f, 4.3f)));
+            Assert.False(SlamArea.Hits(Pos, Fwd, Offset, Radius, new Vector2(3.2f, 0f)));
+            Assert.False(SlamArea.Hits(Pos, Fwd, Offset, Radius, new Vector2(0f, -2f)));
+        }
+    }
+
+    public class GatherPathTests
+    {
+        [Fact]
+        public void Yay_baslangictan_baslar_yuvada_biter_ortada_yukselir()
+        {
+            Vector3 a = new Vector3(3f, 0f, 0f), b = new Vector3(0f, 1.5f, 0f);
+            Assert.Equal(a, GatherPath.Evaluate(a, b, 1.2f, 0f));
+            Assert.Equal(b, GatherPath.Evaluate(a, b, 1.2f, 1f));
+            Vector3 mid = GatherPath.Evaluate(a, b, 1.2f, 0.5f);
+            Assert.True(mid.Y > (a.Y + b.Y) * 0.5f + 1f, "yay ortada tepe yapmalı");
+            Assert.Equal(b, GatherPath.Evaluate(a, b, 1.2f, 7f)); // taşmaz
+        }
+
+        [Fact]
+        public void Taslar_sirayla_kalkar_hepsi_sure_bitince_yerinde()
+        {
+            const float d = 1.2f;
+            const int n = 10;
+            Assert.Equal(0f, GatherPath.StoneProgress(0f, d, n - 1, n, 0.5f));
+            Assert.True(GatherPath.StoneProgress(0.2f, d, 0, n, 0.5f) > GatherPath.StoneProgress(0.2f, d, n - 1, n, 0.5f));
+            for (int i = 0; i < n; i++)
+                Assert.Equal(1f, GatherPath.StoneProgress(d, d, i, n, 0.5f), 4);
+            Assert.Equal(1f, GatherPath.StoneProgress(0f, 0f, 3, n, 0.5f));
+        }
+    }
+}

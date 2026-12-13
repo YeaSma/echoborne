@@ -18,7 +18,23 @@ namespace Echoborne.EditorTools
             try
             {
                 string outPath = ArgValue("-captureOut") ?? "Temp/arena.png";
-                Capture(ArgValue("-captureScene") ?? ArenaSceneBuilder.ScenePath, outPath, 1600, 900);
+                string scene = ArgValue("-captureScene") ?? ArenaSceneBuilder.ScenePath;
+                // -capturePlayers "x,z;x,z": oyuncuyu bu noktalara koyup her biri için ayrı görüntü (_0, _1 ...)
+                string spots = ArgValue("-capturePlayers");
+                if (string.IsNullOrEmpty(spots))
+                    Capture(scene, outPath, 1600, 900, null);
+                else
+                {
+                    string[] list = spots.Split(';');
+                    for (int i = 0; i < list.Length; i++)
+                    {
+                        string[] xz = list[i].Split(',');
+                        Vector3 pos = new Vector3(float.Parse(xz[0], System.Globalization.CultureInfo.InvariantCulture), 0f,
+                            float.Parse(xz[1], System.Globalization.CultureInfo.InvariantCulture));
+                        string file = Path.Combine(Path.GetDirectoryName(outPath) ?? "", Path.GetFileNameWithoutExtension(outPath) + "_" + i + ".png");
+                        Capture(scene, file, 1600, 900, pos);
+                    }
+                }
                 EditorApplication.Exit(0);
             }
             catch (Exception e)
@@ -28,13 +44,15 @@ namespace Echoborne.EditorTools
             }
         }
 
-        public static void Capture(string scenePath, string outPath, int width, int height)
+        public static void Capture(string scenePath, string outPath, int width, int height, Vector3? playerAt = null)
         {
             EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
             Camera cam = Camera.main;
             PlayerController player = UnityEngine.Object.FindAnyObjectByType<PlayerController>();
             if (cam == null || player == null)
                 throw new InvalidOperationException("Kamera ya da oyuncu yok.");
+            if (playerAt.HasValue)
+                player.transform.position = playerAt.Value; // sahne kaydedilmez, yalnız görüntü için
 
             // CameraRig'in oyunda vereceği konumu aynı hesapla kur
             List<NVector2> enemies = new List<NVector2>();

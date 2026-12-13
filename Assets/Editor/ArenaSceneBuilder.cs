@@ -32,6 +32,7 @@ namespace Echoborne.EditorTools
             GameObject player = BuildPlayer(cloth, scarf, steel);
             BuildDummy("Manken A", new Vector3(-2.5f, 0f, 3f), dummyMat);
             BuildDummy("Manken B", new Vector3(3.5f, 0f, 6f), dummyMat);
+            BuildGolemSpawner();
             Camera cam = BuildCamera(player.transform);
 
             GameObject hud = new GameObject("DebugHud");
@@ -42,9 +43,19 @@ namespace Echoborne.EditorTools
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            KeepFirstInBuild(ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[ArenaSceneBuilder] Sahne kuruldu: " + ScenePath);
+        }
+
+        // Arena listede başta olur; listedeki öbür sahneler (Oda 2 gibi) korunur
+        private static void KeepFirstInBuild(string path)
+        {
+            System.Collections.Generic.List<EditorBuildSettingsScene> scenes =
+                new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            scenes.RemoveAll(s => s.path == path);
+            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         // batch modda çağrılır: hata olursa Unity 1 koduyla kapanır
@@ -145,13 +156,28 @@ namespace Echoborne.EditorTools
             SetField(td, "wobbleRoot", wobble.transform);
         }
 
+        // golem prefabını taştan kurar, doğurucuya verir; büyük dekor ve mankenler doğma alanı dışında
+        private static void BuildGolemSpawner()
+        {
+            DungeonKit.BuildGolemPrefab(); // eski golem yedek
+            Golem prefab = DungeonKit.BuildGolemKorPrefab();
+            GameObject go = new GameObject("Golem Dogurucu");
+            GolemSpawner spawner = go.AddComponent<GolemSpawner>();
+            SetField(spawner, "prefab", prefab);
+            Vector3[] obstacles = new Vector3[ArenaEnvironment.Obstacles.Length + 2];
+            ArenaEnvironment.Obstacles.CopyTo(obstacles, 0);
+            obstacles[obstacles.Length - 2] = new Vector3(-2.5f, 3f, 1f);  // Manken A
+            obstacles[obstacles.Length - 1] = new Vector3(3.5f, 6f, 1f);   // Manken B
+            SetField(spawner, "obstacles", obstacles);
+        }
+
         internal static Camera BuildCamera(Transform player)
         {
             GameObject go = new GameObject("Main Camera");
             go.tag = "MainCamera";
             Camera cam = go.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.08f, 0.08f, 0.11f);
+            cam.backgroundColor = new Color(0.03f, 0.03f, 0.045f); // sis rengi: uzak kenarda dikiş kalmasın
             cam.nearClipPlane = 0.3f;
             cam.farClipPlane = 120f;
             go.AddComponent<AudioListener>();
@@ -208,7 +234,7 @@ namespace Echoborne.EditorTools
         }
 
         // private [SerializeField] alanlara Editor'dan değer yazar
-        private static void SetField(UnityEngine.Object target, string field, object value)
+        internal static void SetField(UnityEngine.Object target, string field, object value)
         {
             SerializedObject so = new SerializedObject(target);
             SerializedProperty p = so.FindProperty(field);
@@ -222,11 +248,27 @@ namespace Echoborne.EditorTools
                 case bool b: p.boolValue = b; break;
                 case string s: p.stringValue = s; break;
                 case Enum e: p.enumValueIndex = Convert.ToInt32(e); break;
+                case Color c: p.colorValue = c; break;
                 case UnityEngine.Object o: p.objectReferenceValue = o; break;
                 case Renderer[] rs:
                     p.arraySize = rs.Length;
                     for (int k = 0; k < rs.Length; k++)
                         p.GetArrayElementAtIndex(k).objectReferenceValue = rs[k];
+                    break;
+                case Transform[] ts:
+                    p.arraySize = ts.Length;
+                    for (int k = 0; k < ts.Length; k++)
+                        p.GetArrayElementAtIndex(k).objectReferenceValue = ts[k];
+                    break;
+                case float[] fs:
+                    p.arraySize = fs.Length;
+                    for (int k = 0; k < fs.Length; k++)
+                        p.GetArrayElementAtIndex(k).floatValue = fs[k];
+                    break;
+                case Vector3[] vs:
+                    p.arraySize = vs.Length;
+                    for (int k = 0; k < vs.Length; k++)
+                        p.GetArrayElementAtIndex(k).vector3Value = vs[k];
                     break;
                 default:
                     throw new ArgumentException("Desteklenmeyen tür: " + value.GetType().Name);
