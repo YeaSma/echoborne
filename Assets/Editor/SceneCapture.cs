@@ -18,7 +18,7 @@ namespace Echoborne.EditorTools
             try
             {
                 string outPath = ArgValue("-captureOut") ?? "Temp/arena.png";
-                Capture(ArenaSceneBuilder.ScenePath, outPath, 1600, 900);
+                Capture(ArgValue("-captureScene") ?? ArenaSceneBuilder.ScenePath, outPath, 1600, 900);
                 EditorApplication.Exit(0);
             }
             catch (Exception e)

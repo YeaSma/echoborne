@@ -21,6 +21,11 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 | Boşluk | Atılma |
 | Q | Silah değiştir |
 
+## Varlıklar ve kaynaklar
+- **Duvarlar, meşale, mangallı sütun:** [Forma/Sculta](https://github.com/wrong-nebula/sculta) ile koddan modellendi. Kaynak `ArtSource/Forma/` (duvar modülleri `duvar_uret.py` ile tohumdan üretilir), çıktı GLB olarak `Assets/Art/Forma/`, Unity'ye glTFast ile alınır. Renkler Unity'de malzeme adına göre atanır.
+- **Zemin dokusu, kayalar, su birikintileri, paçavralar:** Editor'da koddan üretilir (`Assets/Editor/Art/ArtGen.cs`), çıktısı `Assets/Art/Generated/`.
+- Arena sahnesi `Echoborne > Arena sahnesini kur` menüsüyle baştan kurulur.
+
 ## Testleri yerelde çalıştırma
 ```
 dotnet test ci/Core.Tests/Echoborne.Core.Tests.csproj
