@@ -26,6 +26,11 @@ namespace Echoborne.Tests
             Assert.IsNotNull(player, "Sahnede oyuncu yok.");
             bot = player.gameObject.AddComponent<ScriptedPlayerInput>();
             player.SetInput(bot);
+
+            // bu testler oyuncuyu ve odayı sınar; B ve C, Oda2EnemyTests'te
+            GolemSpawner spawner = Object.FindAnyObjectByType<GolemSpawner>();
+            Assert.IsNotNull(spawner, "Sahnede mob doğurucu yok.");
+            spawner.AutoRun = false;
         }
 
         [UnityTest]

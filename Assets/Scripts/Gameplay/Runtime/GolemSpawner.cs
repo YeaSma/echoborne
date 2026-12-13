@@ -28,6 +28,8 @@ namespace Echoborne.Gameplay
         public bool AutoRun { get { return autoRun; } set { autoRun = value; } }
         public IReadOnlyList<Golem> Alive { get { return alive; } }
         public int TotalSpawned { get; private set; }
+        public int SpawnLimit { get; set; }          // kendiliğinden en çok bu kadar golem doğar; 0 = sınırsız
+        public event System.Action GolemDied;
 
         private void Awake()
         {
@@ -48,7 +50,7 @@ namespace Echoborne.Gameplay
         private void Update()
         {
             alive.RemoveAll(g => g == null || g.Health.IsDead);
-            if (!autoRun || prefab == null)
+            if (!autoRun || prefab == null || (SpawnLimit > 0 && TotalSpawned >= SpawnLimit))
                 return;
             if (schedule.Tick(Time.time, alive.Count))
                 SpawnNow();
@@ -76,6 +78,7 @@ namespace Echoborne.Gameplay
             Golem g = Instantiate(prefab, position, rot);
             g.name = "Golem " + (++TotalSpawned);
             alive.Add(g);
+            g.Health.Died += () => GolemDied?.Invoke();
             return g;
         }
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Echoborne.Gameplay;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -37,12 +38,48 @@ namespace Echoborne.EditorTools
             DebugHud hudComp = hud.AddComponent<DebugHud>();
             LavKit.Set(hudComp, "player", player.GetComponent<PlayerController>());
             LavKit.Set(player.GetComponent<KeyboardMouseInput>(), "aimCamera", cam);
+            BuildEnemies();
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddToBuild(ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[Oda2SceneBuilder] Sahne kuruldu: " + ScenePath);
+        }
+
+        // B mobları odada doğar; boss C dağılmış taşlar hâlinde uyur, yeterince B ölünce dirilir.
+        // Sahnede C bütün görünür, taşları oyun başlarken dağılır.
+        private static void BuildEnemies()
+        {
+            Golem mob = DungeonKit.BuildStoneGolem(DungeonKit.MobB);
+            Golem bossPrefab = DungeonKit.BuildStoneGolem(DungeonKit.BossC);
+
+            GameObject go = new GameObject("Mob Dogurucu");
+            GolemSpawner spawner = go.AddComponent<GolemSpawner>();
+            ArenaSceneBuilder.SetField(spawner, "prefab", mob);
+            ArenaSceneBuilder.SetField(spawner, "maxAlive", 2);   // B iri ve alanı geniş: aynı anda iki tane
+            ArenaSceneBuilder.SetField(spawner, "rules.Half", Oda2Environment.HalfX);
+            ArenaSceneBuilder.SetField(spawner, "rules.HalfDepth", (Oda2Environment.Back - Oda2Environment.Front) * 0.5f);
+            ArenaSceneBuilder.SetField(spawner, "rules.CenterZ", (Oda2Environment.Back + Oda2Environment.Front) * 0.5f);
+            ArenaSceneBuilder.SetField(spawner, "rules.WallMargin", 3.5f); // B'nin taşları lava dökülmesin
+            ArenaSceneBuilder.SetField(spawner, "rules.MinOtherDistance", 4.5f);
+            ArenaSceneBuilder.SetField(spawner, "rules.BodyRadius", 1f);
+
+            // B, büyük dekorun ve C'nin yatan taşlarının üstünde doğmaz
+            Vector4[] spots = Oda2Environment.CStones.OrderByDescending(c => c.z).ToArray();
+            ArenaSceneBuilder.SetField(spawner, "obstacles", Oda2Environment.Obstacles
+                .Concat(spots.Select(c => new Vector3(c.x, c.y, c.z * 1.2f))).ToArray());
+
+            GameObject boss = (GameObject)PrefabUtility.InstantiatePrefab(bossPrefab.gameObject);
+            boss.name = "Boss C";
+            boss.transform.SetPositionAndRotation(Oda2Environment.BossSpot, Quaternion.Euler(0f, 180f, 0f));
+            Golem golem = boss.GetComponent<Golem>();
+            ArenaSceneBuilder.SetField(golem, "startAsleep", true);
+            ArenaSceneBuilder.SetField(golem, "scatter", spots.Select(c => new Vector3(c.x, c.y, c.w)).ToArray());
+
+            BossAwakening flow = go.AddComponent<BossAwakening>();
+            ArenaSceneBuilder.SetField(flow, "spawner", spawner);
+            ArenaSceneBuilder.SetField(flow, "boss", golem);
         }
 
         // batch modda çağrılır: hata olursa Unity 1 koduyla kapanır

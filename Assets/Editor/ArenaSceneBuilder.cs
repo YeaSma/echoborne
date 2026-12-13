@@ -159,8 +159,9 @@ namespace Echoborne.EditorTools
         // golem prefabını taştan kurar, doğurucuya verir; büyük dekor ve mankenler doğma alanı dışında
         private static void BuildGolemSpawner()
         {
-            DungeonKit.BuildGolemPrefab(); // eski golem yedek
-            Golem prefab = DungeonKit.BuildGolemKorPrefab();
+            DungeonKit.BuildGolemPrefab();    // eski golemler yedek
+            DungeonKit.BuildGolemKorPrefab();
+            Golem prefab = DungeonKit.BuildStoneGolem(DungeonKit.GolemA);
             GameObject go = new GameObject("Golem Dogurucu");
             GolemSpawner spawner = go.AddComponent<GolemSpawner>();
             SetField(spawner, "prefab", prefab);
