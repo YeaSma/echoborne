@@ -14,7 +14,7 @@ namespace Echoborne.EditorTools
     // lav akıntısı ve şelalesi, bazalt sütun öbekleri, mağara kayaları, kıvılcımlar ve
     // boss C'nin dağılmış taşları. Arena 0'ın DungeonKit'inden bağımsızdır: kendi dokularını,
     // meshlerini ve "Lav" önekli malzemelerini üretir, ortak varlıklara yazmaz.
-    public static class LavKit
+    public static partial class LavKit
     {
         public const string Folder = ArtGen.Folder + "/Lav";
         private const string FloorAlbedo = Folder + "/Bazalt_Renk.png";

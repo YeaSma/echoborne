@@ -31,6 +31,7 @@ namespace Echoborne.Tests
             GolemSpawner spawner = Object.FindAnyObjectByType<GolemSpawner>();
             Assert.IsNotNull(spawner, "Sahnede mob doğurucu yok.");
             spawner.AutoRun = false;
+            yield return Teleport(new Vector3(-11f, 0f, -3f)); // merdivenden inmiş say
         }
 
         [UnityTest]
@@ -77,6 +78,20 @@ namespace Echoborne.Tests
             yield return new WaitForSeconds(2f);
             bot.Move = Vector2.zero;
             Assert.Greater(player.transform.position.z, Front, "Oyuncu önden çıktı.");
+        }
+
+        [UnityTest]
+        public IEnumerator Oyuncu_lav_havuzuna_ve_dip_golune_giremez()
+        {
+            yield return Teleport(new Vector3(4.5f, 0f, -4f));
+            bot.Move = new Vector2(0f, -1f);
+            yield return new WaitForSeconds(1.5f);
+            Assert.Greater(player.transform.position.z, -7.6f, "Oyuncu lav havuzuna girdi.");
+            yield return Teleport(new Vector3(-9f, 0f, 1f));
+            bot.Move = new Vector2(-1f, 0.45f);
+            yield return new WaitForSeconds(1.5f);
+            bot.Move = Vector2.zero;
+            Assert.Greater(player.transform.position.x, -13f, "Oyuncu katlı kayanın dibindeki göle girdi.");
         }
 
         private IEnumerator Teleport(Vector3 p)

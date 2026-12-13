@@ -25,6 +25,16 @@ namespace Echoborne.Tests
             flow = Object.FindAnyObjectByType<BossAwakening>();
             Assert.IsNotNull(flow, "Sahnede boss akışı yok.");
             spawner.AutoRun = false;
+            Teleport(new Vector3(-11f, 0f, -3f)); // merdivenden inmiş say
+            yield return null;
+        }
+
+        private void Teleport(Vector3 at)
+        {
+            CharacterController cc = player.GetComponent<CharacterController>();
+            cc.enabled = false;
+            player.transform.position = at;
+            cc.enabled = true;
         }
 
         private static IEnumerator WaitUntilActive(Golem g, float timeout)
@@ -79,10 +89,7 @@ namespace Echoborne.Tests
             yield return KillMobs(4);
             Assert.IsTrue(c.IsAsleep, "Boss dördüncü B'de uyandı.");
             // oyuncu tam dirileceği yerde dursa da dirilişi bozmaz
-            CharacterController cc = player.GetComponent<CharacterController>();
-            cc.enabled = false;
-            player.transform.position = c.transform.position;
-            cc.enabled = true;
+            Teleport(c.transform.position);
 
             yield return KillMobs(1);
             Assert.AreEqual(5, flow.Deaths);
