@@ -21,7 +21,9 @@ namespace Echoborne.EditorTools
         public static readonly Vector3[] Obstacles =
         {
             new Vector3(-7f, 9.5f, 1.5f), new Vector3(7f, 9.5f, 1.5f),                          // büyük sütunlar
-            new Vector3(-10f, 1.5f, 1.8f), new Vector3(-9.7f, -0.4f, 1.6f),                      // dev kaya ve levha
+            new Vector3(-12.3f, 1.8f, 1.9f), new Vector3(-12.7f, -0.1f, 1.6f),                   // anıt taşı ve levha
+            new Vector3(-13.4f, 4.2f, 2.1f), new Vector3(-10.9f, 3.7f, 1.5f), new Vector3(-13.7f, -1.9f, 1.7f), // sol kaya yığınları
+            new Vector3(-11.1f, 0.4f, 1f), new Vector3(-14.1f, 0.9f, 1.2f),
             new Vector3(7.5f, -2.5f, 1.4f), new Vector3(9.7f, -1.75f, 1.4f), new Vector3(12.2f, -2.6f, 1.3f), // yıkık sütun
             new Vector3(12f, 7.5f, 2f), new Vector3(-5.5f, 11.8f, 1.7f), new Vector3(-7.5f, -12f, 1.9f),     // kaya yığınları
             new Vector3(11.8f, 12.3f, 2f), new Vector3(-13.4f, -7.4f, 1.6f), new Vector3(12.8f, -8.8f, 1.4f), new Vector3(-10.5f, 13f, 1f), // sandıklar
@@ -140,8 +142,13 @@ namespace Echoborne.EditorTools
             DungeonKit.Prop(g, "Buyuk Sutun Sol", "SutunBuyuk", new Vector3(-7f, 0f, 9.5f), 0f, 1f, true);
             DungeonKit.Prop(g, "Buyuk Sutun Sag", "SutunBuyuk", new Vector3(7f, 0f, 9.5f), 30f, 1f, true);
 
-            // sol tarafta anıt taşı ve önünde yatan levha
-            DungeonKit.Monolith(g, new Vector3(-10f, 0f, 1.5f), 20f, 0);
+            // sol duvar dibinde anıt taşı, önünde yatan levha; çevresinde yığılmış kayalar
+            DungeonKit.Monolith(g, new Vector3(-12.3f, 0f, 1.8f), 20f, 0);
+            DungeonKit.RockHeap(g, "Kaya Yigini Sol 1", new Vector3(-13.4f, 0f, 4.2f), 1.3f, 64);
+            DungeonKit.RockHeap(g, "Kaya Yigini Sol 2", new Vector3(-10.9f, 0f, 3.7f), 0.85f, 65);
+            DungeonKit.RockHeap(g, "Kaya Yigini Sol 3", new Vector3(-13.7f, 0f, -1.9f), 1.0f, 66);
+            DungeonKit.Rock(g, "Sol Iri 1", 4, new Vector3(-11.1f, 0f, 0.4f), 0.95f, 60f, false, true);
+            DungeonKit.Rock(g, "Sol Iri 2", 9, new Vector3(-14.1f, 0f, 0.9f), 1.15f, 210f, true, true);
 
             // sağ tarafta yıkılmış sütun, parçaları duvara doğru dağılmış
             // glTFast x eksenini çevirir: Forma'da +x'e düşen parçalar 170° dönüşle duvara (+x) doğru uzanır

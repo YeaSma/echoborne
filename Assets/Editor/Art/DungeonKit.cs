@@ -187,7 +187,8 @@ namespace Echoborne.EditorTools
             l.color = new Color(1f, 0.6f, 0.3f);
             l.intensity = 3.2f;
             l.range = 8f;
-            l.shadows = LightShadows.Soft;
+            // meşaleler gölge vermez: her nokta ışık 6 gölge haritası açar, 12 meşale gölge atlasını taşırıyordu
+            l.shadows = LightShadows.None;
             lg.AddComponent<TorchFlicker>();
         }
 
