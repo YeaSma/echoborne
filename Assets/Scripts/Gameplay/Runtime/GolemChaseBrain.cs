@@ -4,8 +4,8 @@ using NVector2 = System.Numerics.Vector2;
 namespace Echoborne.Gameplay
 {
     // GEÇİCİ beyin (Emre, 2026-12-13: "önce gövde, beyin sonra"). En yakın oyuncuya yürür, araya engel
-    // girerse dolaşır (WalkField), menzile girince yere vurur. DQN beyni geldiğinde bu bileşen onunla değişir; golem yalnız
-    // Move / Face / TrySlam komutlarını bilir, kararın nereden geldiğini bilmez.
+    // girerse dolaşır (WalkField), işe yarayan saldırılarını sırayla dener. DQN beyni geldiğinde bu bileşen onunla değişir; golem yalnız
+    // Move / Face / TryAttack komutlarını bilir, kararın nereden geldiğini bilmez.
     [RequireComponent(typeof(Golem))]
     public class GolemChaseBrain : MonoBehaviour
     {
@@ -16,6 +16,7 @@ namespace Echoborne.Gameplay
         private Golem golem;
         private CharacterController body;
         private float nextThink;
+        private int turn;          // sıradaki saldırı yuvası
 
         private void Awake()
         {
@@ -29,7 +30,7 @@ namespace Echoborne.Gameplay
                 return;
             nextThink = Time.time + thinkInterval;
 
-            Damageable target = NearestEnemy();
+            Damageable target = golem.NearestEnemy();
             if (target == null)
             {
                 golem.Move(Vector3.zero);
@@ -46,8 +47,17 @@ namespace Echoborne.Gameplay
             golem.Move(way);
             golem.Face(direct || way == Vector3.zero ? to : way); // dolaşırken yürüdüğü yere bakar
 
-            if (dist <= golem.SlamRange * 0.95f && Vector3.Angle(transform.forward, to) < 35f)
-                golem.TrySlam();
+            // seçim yapmaz, sırası geleni dener: saldırılar görülsün diye. Seçimi ağ öğrenecek.
+            if (golem.IsAttacking || Vector3.Angle(transform.forward, to) >= 35f)
+                return;
+            for (int i = 0; i < golem.AttackCount; i++)
+            {
+                int slot = (turn + i) % golem.AttackCount;
+                if (!golem.AttackReaches(slot, dist) || !golem.TryAttack(slot))
+                    continue;
+                turn = slot + 1;
+                break;
+            }
         }
 
         // hedefe giden yürüme yönü: engelin çevresinden, öbür golemlere sürtünmeden
@@ -86,22 +96,6 @@ namespace Echoborne.Gameplay
                 push += away * (0.6f * k);
             }
             return (way + push).normalized;
-        }
-
-        private Damageable NearestEnemy()
-        {
-            Damageable best = null;
-            float bestD = float.MaxValue;
-            var all = Damageable.All;
-            for (int i = 0; i < all.Count; i++)
-            {
-                Damageable d = all[i];
-                if (d.IsDead || !Damageable.AreEnemies(golem.Health, d) || d.Team != Team.Player)
-                    continue;
-                float dd = (d.transform.position - transform.position).sqrMagnitude;
-                if (dd < bestD) { bestD = dd; best = d; }
-            }
-            return best;
         }
     }
 }

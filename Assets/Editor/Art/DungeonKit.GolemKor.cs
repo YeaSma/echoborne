@@ -33,6 +33,9 @@ namespace Echoborne.EditorTools
         public float SlamTop = 1.4f, SlamImpact = 1.72f, SlamEnd = 1.74f;
         public float SlamWindup = 0.55f, SlamDrop = 0.12f, SlamRecover = 0.45f;
         public float SlamRange = 2.6f, SlamOffset = 1.2f, SlamRadius = 3f;
+        public float SlamCooldown = 1.8f;
+        public SlamStep[] FollowUps = new SlamStep[0];              // oyuncu dibindeyse peş peşe gelen vuruşlar
+        public Action<GameObject, StoneGolemSpec> Attacks;          // yere vurma dışındaki saldırılar (DungeonKit.Saldirilar.cs)
         public Vector3 CoreLight = new Vector3(0f, 0.449f, 0.408f); // kor ışığının yeri (boy). Yürürken el içinden geçerse el bembeyaz patlar
 
         public string PrefabPath { get { return "Assets/Prefabs/" + Name + ".prefab"; } }
@@ -68,6 +71,7 @@ namespace Echoborne.EditorTools
             Health = 70f, Damage = 18f,
             WalkClip = "YuruHizli", WalkGround = 0.91f,
             SlamRange = 3.9f, SlamOffset = 1.8f, SlamRadius = 3.55f,
+            Attacks = MobBAttacks,
             CoreLight = new Vector3(0f, 0.68f, 0.5f),
         };
 
@@ -82,7 +86,10 @@ namespace Echoborne.EditorTools
             Glow = 1.35f, // yüzeyinin %17'si kor (A ve B %6): aynı çarpanda ikisini de bastırıyordu
             SlamClip = "VurTek", SlamImpact = 1.717f, SlamEnd = 2.75f,
             SlamWindup = 0.9f, SlamDrop = 0.16f, SlamRecover = 1.2f,
-            SlamRange = 4.2f, SlamOffset = 2f, SlamRadius = 4f,
+            SlamRange = 4.2f, SlamOffset = 2f, SlamRadius = 4f, SlamCooldown = 6f,
+            // Emre: "birinci vuruş tek elle, ikinci (hatta üçüncü) vuruş iki elle". VurCift'te eller 1,13 sn'de 1,5 m önde yere değer
+            FollowUps = new[] { BothHands(18f), BothHands(22f) },
+            Attacks = BossCAttacks,
             CoreLight = new Vector3(0.2f, 0.7f, 0.7f), // hiçbir saldırıda kol 0,14 boydan fazla yaklaşmaz
         };
 
@@ -183,6 +190,10 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(golem, "slamImpactOffset", spec.SlamOffset);
             ArenaSceneBuilder.SetField(golem, "slamRadius", spec.SlamRadius);
             ArenaSceneBuilder.SetField(golem, "slamDamage", spec.Damage);
+            ArenaSceneBuilder.SetField(golem, "slamCooldown", spec.SlamCooldown);
+            SetFollowUps(golem, root, spec);
+            if (spec.Attacks != null)
+                spec.Attacks(root, spec);
             root.AddComponent<GolemChaseBrain>();
 
             Directory.CreateDirectory(Path.GetDirectoryName(spec.PrefabPath));

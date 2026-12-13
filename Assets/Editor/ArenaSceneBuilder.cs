@@ -266,6 +266,11 @@ namespace Echoborne.EditorTools
                     for (int k = 0; k < fs.Length; k++)
                         p.GetArrayElementAtIndex(k).floatValue = fs[k];
                     break;
+                case int[] ns:
+                    p.arraySize = ns.Length;
+                    for (int k = 0; k < ns.Length; k++)
+                        p.GetArrayElementAtIndex(k).intValue = ns[k];
+                    break;
                 case Vector3[] vs:
                     p.arraySize = vs.Length;
                     for (int k = 0; k < vs.Length; k++)

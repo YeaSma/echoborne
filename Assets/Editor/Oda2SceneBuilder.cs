@@ -87,12 +87,25 @@ namespace Echoborne.EditorTools
             return flow;
         }
 
+        // Yalnız B ve C'nin prefabları, sahneye dokunmadan: saldırı ayarı değişince bu yeter
+        [MenuItem("Echoborne/Oda 2 düşmanlarını kur")]
+        public static void BuildEnemyPrefabs()
+        {
+            DungeonKit.BuildStoneGolem(DungeonKit.MobB);
+            DungeonKit.BuildStoneGolem(DungeonKit.BossC);
+            AssetDatabase.SaveAssets();
+        }
+
+        public static void BuildEnemyPrefabsBatch() { RunBatch(BuildEnemyPrefabs); }
+
         // batch modda çağrılır: hata olursa Unity 1 koduyla kapanır
-        public static void BuildBatch()
+        public static void BuildBatch() { RunBatch(Build); }
+
+        private static void RunBatch(Action build)
         {
             try
             {
-                Build();
+                build();
                 EditorApplication.Exit(0);
             }
             catch (Exception e)

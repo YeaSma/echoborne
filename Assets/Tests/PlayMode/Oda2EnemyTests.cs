@@ -105,6 +105,8 @@ namespace Echoborne.Tests
             Vector3[] at = { new Vector3(13.2f, 0f, -12.74f), new Vector3(-2f, 0f, -12f) };
             Teleport(at[durum]);
             Golem g = spawner.SpawnAt(mob[durum]);
+            foreach (GolemAttack a in g.GetComponents<GolemAttack>())
+                a.enabled = false; // yalnız yere vurma: uzaktan top atıp yürümeden vurmuş sayılmasın
             yield return WaitUntilActive(g, 4f);
             float end = Time.time + 16f;
             while (g.SlamHits == 0 && Time.time < end)
@@ -135,9 +137,9 @@ namespace Echoborne.Tests
             CollectionAssert.Contains(Damageable.All, c.Health);
 
             float end = Time.time + 10f;
-            while (c.SlamHits == 0 && Time.time < end)
+            while (c.Hits == 0 && Time.time < end)
                 yield return null;
-            Assert.Greater(c.SlamHits, 0, "Boss 10 saniyede oyuncuya vuramadı.");
+            Assert.Greater(c.Hits, 0, "Boss 10 saniyede oyuncuya vuramadı.");
         }
 
         [UnityTest, Timeout(120000)]
