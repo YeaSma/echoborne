@@ -40,6 +40,7 @@ namespace Echoborne.EditorTools
             DungeonKit.DarkLighting();
             DungeonKit.Floor(root, -Half, Half, -Half, Half, "ArenaZemin");
             BuildWalls(root);
+            DungeonKit.Backdrop(root, Half);
             BuildLights(root);
             BuildPuddles(root);
             BuildLandmarks(root);

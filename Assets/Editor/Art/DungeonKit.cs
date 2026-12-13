@@ -10,7 +10,7 @@ namespace Echoborne.EditorTools
 {
     // Islak zindan görünüşünün parçaları: taş zemin, yontma taş duvar, meşale, mangallı sütun,
     // su birikintisi, moloz, paçavra ve golem taş yığını. Sahne kurucuları bunları çağırır.
-    public static class DungeonKit
+    public static partial class DungeonKit
     {
         private const string RockFolder = ArtGen.Folder + "/Kaya/";
         private const string BlobFolder = ArtGen.Folder + "/Yama/";

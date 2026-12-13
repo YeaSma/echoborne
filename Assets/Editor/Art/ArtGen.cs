@@ -357,6 +357,119 @@ namespace Echoborne.EditorTools
             tris = nt;
         }
 
+        // Yontulmuş blok: kenarları yuvarlatılmış kutu, hafif el işi pürüzü, düz gölgeli.
+        // 1 x 1 x 1 birim; taban y = 0, x ve z -0,5..0,5. Ölçeği parçayı kuran verir.
+        public static Mesh Block(int seed, float round, float rough, int seg = 4)
+        {
+            List<Vector3> verts = new List<Vector3>();
+            List<int> tris = new List<int>();
+            Vector3[] n = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+            Vector3[] u = { Vector3.up, Vector3.forward, Vector3.forward, Vector3.right, Vector3.right, Vector3.up };
+            Vector3[] v = { Vector3.forward, Vector3.up, Vector3.right, Vector3.forward, Vector3.up, Vector3.right };
+            const float half = 0.5f;
+            float r = Mathf.Clamp01(round) * half;
+            float inner = half - r;
+            Vector3 off = new Vector3(seed * 2.3f, seed * 1.1f, seed * 3.7f);
+            for (int f = 0; f < 6; f++)
+            {
+                int start = verts.Count;
+                for (int j = 0; j <= seg; j++)
+                    for (int i = 0; i <= seg; i++)
+                    {
+                        Vector3 p = (n[f] + u[f] * (-1f + 2f * i / seg) + v[f] * (-1f + 2f * j / seg)) * half;
+                        Vector3 pi = new Vector3(Mathf.Clamp(p.x, -inner, inner), Mathf.Clamp(p.y, -inner, inner), Mathf.Clamp(p.z, -inner, inner));
+                        Vector3 d = p - pi;
+                        if (d.sqrMagnitude > 1e-8f) p = pi + d.normalized * r;
+                        // yontma izi: yüzeye dik küçük oynama
+                        p += p.normalized * rough * (Noise3(p * 4.5f + off, seed) - 0.5f) * 2f;
+                        verts.Add(p);
+                    }
+                int row = seg + 1;
+                for (int j = 0; j < seg; j++)
+                    for (int i = 0; i < seg; i++)
+                    {
+                        int a = start + j * row + i, b = a + 1, c = a + row + 1, e = a + row;
+                        tris.AddRange(new[] { a, b, c, a, c, e });
+                    }
+            }
+            float minY = float.MaxValue;
+            foreach (Vector3 p in verts) minY = Mathf.Min(minY, p.y);
+            for (int i = 0; i < verts.Count; i++) verts[i] -= new Vector3(0f, minY, 0f);
+            return FlatMesh("Blok_" + seed, verts, tris);
+        }
+
+        // Yankı halkası oyması: iç içe, uçları açık yaylar. XY düzleminde, +z'ye bakar; yarıçap ~1.
+        public static Mesh EchoRings(int rings = 3, float width = 0.16f, int arcSeg = 20)
+        {
+            List<Vector3> v = new List<Vector3>();
+            List<int> t = new List<int>();
+            for (int k = 0; k < rings; k++)
+            {
+                float rIn = 0.28f + k * 0.34f, rOut = rIn + width;
+                float a0 = (k * 75f + 20f) * Mathf.Deg2Rad, span = (230f - k * 25f) * Mathf.Deg2Rad;
+                int s0 = v.Count;
+                for (int i = 0; i <= arcSeg; i++)
+                {
+                    float a = a0 + span * i / arcSeg;
+                    Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                    v.Add(d * rIn);
+                    v.Add(d * rOut);
+                }
+                for (int i = 0; i < arcSeg; i++)
+                {
+                    int ii = s0 + i * 2, io = ii + 1, ni = ii + 2, no = ii + 3;
+                    t.AddRange(new[] { ii, io, ni, io, no, ni });
+                }
+            }
+            Mesh m = new Mesh { name = "YankiOyma" };
+            m.SetVertices(v);
+            m.SetTriangles(t, 0);
+            m.RecalculateNormals();
+            m.RecalculateBounds();
+            return m;
+        }
+
+        // Zincir halkası: XY düzleminde elips bir yol boyunca boru. Uzunluk y ekseninde.
+        public static Mesh ChainLink(float length, float width, float thickness, int pathSeg = 18, int tubeSeg = 7)
+        {
+            List<Vector3> v = new List<Vector3>();
+            List<Vector3> n = new List<Vector3>();
+            List<int> t = new List<int>();
+            float a = width * 0.5f, b = length * 0.5f;
+            for (int i = 0; i < pathSeg; i++)
+            {
+                float u = i * Mathf.PI * 2f / pathSeg;
+                Vector3 p = new Vector3(a * Mathf.Cos(u), b * Mathf.Sin(u), 0f);
+                Vector3 tan = new Vector3(-a * Mathf.Sin(u), b * Mathf.Cos(u), 0f).normalized;
+                Vector3 outward = Vector3.Cross(tan, Vector3.forward).normalized;
+                if (Vector3.Dot(outward, p) < 0f) outward = -outward;
+                for (int j = 0; j < tubeSeg; j++)
+                {
+                    float w = j * Mathf.PI * 2f / tubeSeg;
+                    Vector3 dir = outward * Mathf.Cos(w) + Vector3.forward * Mathf.Sin(w);
+                    v.Add(p + dir * thickness);
+                    n.Add(dir);
+                }
+            }
+            for (int i = 0; i < pathSeg; i++)
+            {
+                int i2 = (i + 1) % pathSeg;
+                for (int j = 0; j < tubeSeg; j++)
+                {
+                    int j2 = (j + 1) % tubeSeg;
+                    int p00 = i * tubeSeg + j, p01 = i * tubeSeg + j2, p10 = i2 * tubeSeg + j, p11 = i2 * tubeSeg + j2;
+                    t.Add(p00); t.Add(p10); t.Add(p11);
+                    t.Add(p00); t.Add(p11); t.Add(p01);
+                }
+            }
+            Mesh m = new Mesh { name = "Zincir_Halka" };
+            m.SetVertices(v);
+            m.SetNormals(n);
+            m.SetTriangles(t, 0);
+            m.RecalculateBounds();
+            return m;
+        }
+
         // ---------------- varlık kaydı ----------------
 
         // var olan varlığın üstüne yazar: GUID değişmez, sahne referansları kopmaz
