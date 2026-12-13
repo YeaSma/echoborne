@@ -22,8 +22,9 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 | Q | Silah değiştir |
 
 ## Varlıklar ve kaynaklar
-- **Arena parçaları:** [KayKit Dungeon Pack 1.1](https://kaylousberg.itch.io/kaykit-dungeon-remastered), Kay Lousberg, CC0 (`Assets/Art/KayKit/Dungeon/License.txt`). Oyunda 0,5 ölçekle ve koyulaştırılmış ortak malzemeyle kullanılır.
-- **Köşe sütunu ve mangal:** [Forma/Sculta](https://github.com/wrong-nebula/sculta) ile koddan modellendi; kaynak `ArtSource/Forma/`, çıktı GLB olarak `Assets/Art/Forma/` (Unity'ye glTFast ile alınır).
+- **Duvarlar, meşale, mangallı sütun:** [Forma/Sculta](https://github.com/wrong-nebula/sculta) ile koddan modellendi. Kaynak `ArtSource/Forma/` (duvar modülleri `duvar_uret.py` ile tohumdan üretilir), çıktı GLB olarak `Assets/Art/Forma/`, Unity'ye glTFast ile alınır. Renkler Unity'de malzeme adına göre atanır.
+- **Zemin dokusu, kayalar, su birikintileri, paçavralar:** Editor'da koddan üretilir (`Assets/Editor/Art/ArtGen.cs`), çıktısı `Assets/Art/Generated/`.
+- Arena sahnesi `Echoborne > Arena sahnesini kur` menüsüyle baştan kurulur.
 
 ## Testleri yerelde çalıştırma
 ```

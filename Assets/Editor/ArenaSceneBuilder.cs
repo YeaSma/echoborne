@@ -64,7 +64,7 @@ namespace Echoborne.EditorTools
 
         // ---------------- parçalar ----------------
 
-        private static GameObject BuildPlayer(Material cloth, Material scarf, Material steel)
+        internal static GameObject BuildPlayer(Material cloth, Material scarf, Material steel)
         {
             GameObject player = new GameObject("Oyuncu");
             player.tag = "Player";
@@ -145,7 +145,7 @@ namespace Echoborne.EditorTools
             SetField(td, "wobbleRoot", wobble.transform);
         }
 
-        private static Camera BuildCamera(Transform player)
+        internal static Camera BuildCamera(Transform player)
         {
             GameObject go = new GameObject("Main Camera");
             go.tag = "MainCamera";
@@ -181,7 +181,7 @@ namespace Echoborne.EditorTools
             return go;
         }
 
-        private static Material Mat(string name, Color color, float metallic = 0f, float smoothness = 0.25f, Color? emission = null)
+        internal static Material Mat(string name, Color color, float metallic = 0f, float smoothness = 0.25f, Color? emission = null)
         {
             Directory.CreateDirectory(MaterialFolder);
             string path = MaterialFolder + "/" + name + ".mat";
