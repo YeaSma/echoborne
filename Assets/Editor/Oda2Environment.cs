@@ -6,8 +6,9 @@ namespace Echoborne.EditorTools
 {
     // Aşama 0, Oda 2: kor/lav mağarası. B mobları burada doğar; boss C odaya dağılmış taşlar
     // hâlinde bekler, sonra toplanıp dirilir. Oyun alanı bazalt bir ada: arkada lav nehri ve
-    // şelale, sağda lav kanalı, solda Oda 1'den gelen tünel ağzı, önde alçak kayalar
-    // (kamera önden baktığı için). Çarpışma görünmez kutularla yapılır.
+    // şelale, sağda lav kanalı, solda duvar dibinde dar lav yarığı ve Oda 1'den gelen, oyuncu
+    // geçince çöken tünel ağzı, önde alçak kayalar (kamera önden baktığı için).
+    // Çarpışma görünmez kutularla yapılır; görünmez sınırların hepsi lav kıyısına denk gelir.
     public static class Oda2Environment
     {
         public const float HalfX = 14f;        // oyun alanı x: -14 … 14
@@ -15,6 +16,7 @@ namespace Echoborne.EditorTools
         public const float Back = 11f;
         private const float BankZ = 11.6f;     // zeminin lav nehrine indiği kıyı
         private const float RightBankX = 14.6f; // zeminin sağdaki lav kanalına indiği kıyı
+        private const float LeftBankX = -14.6f; // zeminin soldaki lav yarığına indiği kıyı
         private const float LavaY = -0.4f;
 
         public static readonly Vector3 PlayerSpawn = new Vector3(-11f, 0f, -3f);
@@ -59,7 +61,7 @@ namespace Echoborne.EditorTools
         // C'nin taşları zemini ısıtır: oyuncu uyuyan boss'un nerede olduğunu çatlaklardan sezer.
         private static float FloorHeat(float x, float z)
         {
-            float toLava = Mathf.Min(BankZ - z, RightBankX - x);
+            float toLava = Mathf.Min(BankZ - z, Mathf.Min(RightBankX - x, x - LeftBankX));
             float heat = Mathf.Clamp01(1f - (toLava - 0.4f) / 4f);
             foreach (Vector4 c in CStones)
             {
@@ -90,9 +92,10 @@ namespace Echoborne.EditorTools
         {
             GameObject g = new GameObject("Zemin");
             g.transform.SetParent(root.transform, false);
-            LavKit.Floor(g, -24f, RightBankX, -20f, BankZ, "Oda2Zemin");
-            LavKit.Bank(g, "Kiyi Arka", new Vector3(-26f, 0f, BankZ), new Vector3(RightBankX, 0f, BankZ), 0.7f, "Oda2KiyiArka");
+            LavKit.Floor(g, LeftBankX, RightBankX, -20f, BankZ, "Oda2Zemin");
+            LavKit.Bank(g, "Kiyi Arka", new Vector3(LeftBankX, 0f, BankZ), new Vector3(RightBankX, 0f, BankZ), 0.7f, "Oda2KiyiArka");
             LavKit.Bank(g, "Kiyi Sag", new Vector3(RightBankX, 0f, BankZ), new Vector3(RightBankX, 0f, -20f), 0.7f, "Oda2KiyiSag");
+            LavKit.Bank(g, "Kiyi Sol", new Vector3(LeftBankX, 0f, -20f), new Vector3(LeftBankX, 0f, BankZ), 0.7f, "Oda2KiyiSol");
         }
 
         private static void BuildLava(GameObject root)
@@ -103,12 +106,19 @@ namespace Echoborne.EditorTools
             // uçlar yan uçurumların arkasında kalır
             LavKit.LavaSurface(g, "Lav Nehri", -20.5f, 23f, BankZ, 21f, LavaY, new Vector2(0.012f, 0.003f), "Oda2LavNehri");
             LavKit.LavaSurface(g, "Lav Kanali", RightBankX, 21f, -20f, BankZ, LavaY, new Vector2(0.003f, -0.011f), "Oda2LavKanali");
+            // sol duvar dibinde dar yarık: sınır burada da lavın kıyısı, nehre bağlanır
+            LavKit.LavaSurface(g, "Lav Yarigi", -18.5f, LeftBankX, -20f, BankZ, LavaY, new Vector2(-0.002f, 0.009f), "Oda2LavYarigi");
             // kıyı boyunca lavın içine düşmüş, yarı batık kayalar: düz kıyı çizgisini kırar
             Random r = new Random(91);
             for (float x = -20f; x < RightBankX + 1f; x += 0.9f + (float)r.NextDouble() * 1.6f)
                 LavKit.Rock(g, "Batik Kaya", r.Next(LavKit.RockCount), new Vector3(x, LavaY - 0.12f, BankZ + 0.25f + (float)r.NextDouble() * 0.9f), 0.45f + (float)r.NextDouble() * 0.6f, (float)r.NextDouble() * 360f, false);
             for (float z = -19f; z < BankZ; z += 0.9f + (float)r.NextDouble() * 1.6f)
                 LavKit.Rock(g, "Batik Kaya", r.Next(LavKit.RockCount), new Vector3(RightBankX + 0.25f + (float)r.NextDouble() * 0.9f, LavaY - 0.12f, z), 0.45f + (float)r.NextDouble() * 0.6f, (float)r.NextDouble() * 360f, false);
+            for (float z = -19f; z < BankZ; z += 1.1f + (float)r.NextDouble() * 1.8f)
+            {
+                if (z > -6.5f && z < 0.5f) continue;   // tünel ağzında çöküntü var
+                LavKit.Rock(g, "Batik Kaya", r.Next(LavKit.RockCount), new Vector3(LeftBankX - 0.25f - (float)r.NextDouble() * 0.7f, LavaY - 0.12f, z), 0.4f + (float)r.NextDouble() * 0.5f, (float)r.NextDouble() * 360f, false);
+            }
             // arka duvardan dökülen şelale
             LavKit.LavaFall(g, new Vector3(4f, 0f, 18.6f), 2.6f, 7.5f, LavaY);
         }
@@ -152,6 +162,19 @@ namespace Echoborne.EditorTools
                 LavKit.Cliff(g, "Tunel Sol " + i, i + 2, new Vector3(-17.6f - i * 3f, 0f, 1.2f), 3.4f, 4.4f + i * 0.5f, i * 50f + 20f, 0.6f);
             }
             LavKit.Cliff(g, "Tunel Ustu", 4, new Vector3(-21.5f, 3.2f, -3f), 5f, 3f, 90f, 0f);
+            // oyuncu girince tünel ağzı çöker: yarığın içine yığılmış iri kayalar ağzı kapatır
+            Random c = new Random(97);
+            for (int i = 0; i < 6; i++)
+            {
+                float z = -5.6f + i * 1.05f;
+                LavKit.Rock(g, "Cokuntu Taban " + i, c.Next(LavKit.RockCount), new Vector3(-16.4f - (float)c.NextDouble() * 0.6f, LavaY - 0.2f, z), 1.5f + (float)c.NextDouble() * 0.6f, (float)c.NextDouble() * 360f, false);
+                LavKit.Rock(g, "Cokuntu Arka " + i, c.Next(LavKit.RockCount), new Vector3(-17.8f - (float)c.NextDouble() * 0.6f, LavaY - 0.2f, z + 0.4f), 1.8f + (float)c.NextDouble() * 0.6f, (float)c.NextDouble() * 360f, false);
+            }
+            for (int i = 0; i < 4; i++)
+                LavKit.Rock(g, "Cokuntu Ust " + i, c.Next(LavKit.RockCount), new Vector3(-17.2f - (float)c.NextDouble() * 0.5f, 0.7f + (float)c.NextDouble() * 0.5f, -5f + i * 1.5f), 1.2f + (float)c.NextDouble() * 0.5f, (float)c.NextDouble() * 360f, false);
+            // kıyıya sekmiş birkaç parça
+            for (int i = 0; i < 5; i++)
+                LavKit.Rock(g, "Cokuntu Parca " + i, c.Next(LavKit.RockCount), new Vector3(-13.9f + (float)c.NextDouble() * 1.2f, 0f, -5.5f + (float)c.NextDouble() * 5f), 0.18f + (float)c.NextDouble() * 0.2f, (float)c.NextDouble() * 360f, false);
             // ön: kamerayı kapatmayan alçak kayalar
             for (float x = -22f; x <= 20f; x += 2.6f)
             {
@@ -174,9 +197,9 @@ namespace Echoborne.EditorTools
                 LavKit.LavaLight(g, "Kanal Isigi", new Vector3(18.2f, 1.2f, z), 15f, 10f);
             LavKit.LavaLight(g, "Tunel Isigi", new Vector3(-21f, 1.4f, -3f), 4f, 7f);
             LavKit.LavaLight(g, "Giris Isigi", new Vector3(-12.5f, 3f, -3f), 7f, 9f);
-            // sol duvar dibinde, oyun alanının dışında iki lav gölü: sol uçurumu aydınlatır
-            LavKit.LavaPool(g, "Lav Golu Sol Arka", new Vector3(-16f, 0f, 9.5f), 1.4f, 20f, 1);
-            LavKit.LavaPool(g, "Lav Golu Sol On", new Vector3(-16f, 0f, -12.5f), 1.1f, 200f, 2);
+            // sol yarık: sol uçurumu ve çöken tünel ağzını aşağıdan aydınlatır
+            foreach (float z in new[] { -13f, -3f, 6f })
+                LavKit.LavaLight(g, "Yarik Isigi", new Vector3(-15.9f, 0.8f, z), 9f, 7f);
 
             // tavandaki baca: savaşın döndüğü orta alanı sıcak bir ışıkla aydınlatır
             GameObject vent = new GameObject("Baca Isigi");
@@ -223,6 +246,11 @@ namespace Echoborne.EditorTools
             {
                 float s = 0.4f + (float)r.NextDouble() * 0.65f;
                 LavKit.Rock(g, "Kanal Kiyi Tasi", r.Next(LavKit.RockCount), new Vector3(RightBankX - 0.1f + (float)(r.NextDouble() - 0.5) * 0.6f, -0.18f, z), s, (float)r.NextDouble() * 360f, false);
+            }
+            for (float z = -19f; z < BankZ; z += 0.6f + (float)r.NextDouble() * 0.8f)
+            {
+                float s = 0.4f + (float)r.NextDouble() * 0.65f;
+                LavKit.Rock(g, "Yarik Kiyi Tasi", r.Next(LavKit.RockCount), new Vector3(LeftBankX + 0.1f + (float)(r.NextDouble() - 0.5) * 0.6f, -0.18f, z), s, (float)r.NextDouble() * 360f, false);
             }
         }
 
@@ -282,6 +310,7 @@ namespace Echoborne.EditorTools
             g.transform.SetParent(root.transform, false);
             LavKit.Embers(g, "Nehir Kivilcimlari", new Vector3(0f, LavaY + 0.1f, 15.5f), new Vector2(46f, 6f), 45f, 1.3f);
             LavKit.Embers(g, "Kanal Kivilcimlari", new Vector3(17.6f, LavaY + 0.1f, -3f), new Vector2(5f, 26f), 14f, 1.1f);
+            LavKit.Embers(g, "Yarik Kivilcimlari", new Vector3(-16.3f, LavaY + 0.1f, -4f), new Vector2(2.6f, 30f), 10f, 1f);
             LavKit.Embers(g, "Oda Kivilcimlari", new Vector3(0f, 0.4f, -1.5f), new Vector2(HalfX * 2f, Back - Front), 5f, 0.4f);
         }
 
