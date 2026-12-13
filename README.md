@@ -21,6 +21,10 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 | Boşluk | Atılma |
 | Q | Silah değiştir |
 
+## Varlıklar ve kaynaklar
+- **Arena parçaları:** [KayKit Dungeon Pack 1.1](https://kaylousberg.itch.io/kaykit-dungeon-remastered), Kay Lousberg, CC0 (`Assets/Art/KayKit/Dungeon/License.txt`). Oyunda 0,5 ölçekle ve koyulaştırılmış ortak malzemeyle kullanılır.
+- **Köşe sütunu ve mangal:** [Forma/Sculta](https://github.com/wrong-nebula/sculta) ile koddan modellendi; kaynak `ArtSource/Forma/`, çıktı GLB olarak `Assets/Art/Forma/` (Unity'ye glTFast ile alınır).
+
 ## Testleri yerelde çalıştırma
 ```
 dotnet test ci/Core.Tests/Echoborne.Core.Tests.csproj

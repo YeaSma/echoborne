@@ -3,7 +3,9 @@
     "rootNamespace": "Echoborne.EditorTools",
     "references": [
         "Echoborne.Runtime",
-        "Echoborne.Core"
+        "Echoborne.Core",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [
         "Editor"
