@@ -43,9 +43,19 @@ namespace Echoborne.EditorTools
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            KeepFirstInBuild(ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log("[ArenaSceneBuilder] Sahne kuruldu: " + ScenePath);
+        }
+
+        // Arena listede başta olur; listedeki öbür sahneler (Oda 2 gibi) korunur
+        private static void KeepFirstInBuild(string path)
+        {
+            System.Collections.Generic.List<EditorBuildSettingsScene> scenes =
+                new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            scenes.RemoveAll(s => s.path == path);
+            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         // batch modda çağrılır: hata olursa Unity 1 koduyla kapanır
