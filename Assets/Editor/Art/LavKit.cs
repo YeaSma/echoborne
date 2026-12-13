@@ -30,7 +30,7 @@ namespace Echoborne.EditorTools
         private static readonly Color LavaLightColor = new Color(1f, 0.42f, 0.12f);
 
         private static Mesh[] rocks, cliffs, columns, blobs;
-        private static Material floorMat, rockMat, cliffMat, columnMat, bankMat, lavaMat, cStoneMat, cCoreMat, emberMat, sparkMat;
+        private static Material floorMat, rockMat, cliffMat, columnMat, bankMat, lavaMat, emberMat, sparkMat;
 
         // ---------------- hazırlık ----------------
 
@@ -83,8 +83,6 @@ namespace Echoborne.EditorTools
             cliffMat = ArtGen.Mat("LavUcurum", new Color(0.17f, 0.13f, 0.12f), 0.26f);
             columnMat = ArtGen.Mat("LavBazaltSutun", new Color(0.13f, 0.12f, 0.12f), 0.38f);
             bankMat = ArtGen.Mat("LavKiyi", new Color(0.05f, 0.035f, 0.03f), 0.1f, 0f, new Color(0.35f, 0.07f, 0.01f));
-            cStoneMat = ArtGen.Mat("LavCTasi", new Color(0.13f, 0.1f, 0.095f), 0.2f);
-            cCoreMat = ArtGen.Mat("LavCCekirdek", new Color(0.5f, 0.14f, 0.03f), 0.4f, 0f, new Color(2.4f, 0.55f, 0.06f));
             emberMat = ArtGen.Mat("LavKorParcasi", new Color(0.4f, 0.1f, 0.02f), 0.3f, 0f, new Color(2.2f, 0.5f, 0.06f));
             sparkMat = ParticleMat("LavKivilcim");
             AssetDatabase.SaveAssets();
@@ -316,20 +314,7 @@ namespace Echoborne.EditorTools
             }
         }
 
-        // ---------------- boss C ve kor ----------------
-
-        // boss C uyanmadan önce: odaya dağılmış koyu taşlardan biri, çatlağından sönük kor görünür
-        public static void CStone(GameObject parent, int i, Vector3 pos, float scale, float yaw)
-        {
-            GameObject g = new GameObject("C Tasi " + i);
-            g.transform.SetParent(parent.transform, false);
-            g.transform.localPosition = pos;
-            g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
-            RockWith(g, "Tas", rocks[(i * 3 + 1) % rocks.Length], Vector3.zero, scale * 1.15f, 0f, cStoneMat, true);
-            GameObject core = RockWith(g, "Kor Damari", rocks[(i + 5) % rocks.Length], new Vector3(scale * 0.12f, scale * 0.28f, -scale * 0.18f), scale * 0.42f, 40f, cCoreMat, false);
-            core.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            RockWith(g, "Kirinti", rocks[(i + 2) % rocks.Length], new Vector3(scale * 0.7f, 0f, scale * 0.35f), scale * 0.3f, 110f, cStoneMat, false);
-        }
+        // ---------------- kor ----------------
 
         // zemine düşmüş küçük kor parçası
         public static void Ember(GameObject parent, int i, Vector3 pos, float scale, float yaw)

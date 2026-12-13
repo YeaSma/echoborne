@@ -66,6 +66,50 @@ namespace Echoborne.Gameplay.Tests
             rules.MinPlayerDistance = 100f; // oyuncudan 100 m uzak nokta arenada yok
             Assert.False(SpawnPicker.TryPick(new Random(1), rules, Vector2.Zero, null, null, out _));
         }
+
+        [Fact]
+        public void Merkezi_kaymis_dikdortgen_odada_noktalar_odanin_icinde()
+        {
+            // Oda 2: x -14…14, z -14…11
+            SpawnRules rules = SpawnRules.Default;
+            rules.Half = 14f;
+            rules.HalfDepth = 12.5f;
+            rules.CenterZ = -1.5f;
+            rules.WallMargin = 3.5f;
+            Random rng = new Random(9);
+            float minZ = 99f, maxZ = -99f;
+            for (int i = 0; i < 500; i++)
+            {
+                Assert.True(SpawnPicker.TryPick(rng, rules, new Vector2(-11f, -3f), null, null, out Vector2 p));
+                Assert.InRange(p.X, -10.5f, 10.5f);
+                Assert.InRange(p.Y, -10.5f, 7.5f);
+                minZ = Math.Min(minZ, p.Y);
+                maxZ = Math.Max(maxZ, p.Y);
+            }
+            Assert.True(minZ < -9f && maxZ > 6f, "odanın önü ya da arkası hiç kullanılmıyor");
+        }
+    }
+
+    public class AwakeningCounterTests
+    {
+        [Fact]
+        public void Yalniz_sayi_doldugu_anda_bir_kez_uyandirir()
+        {
+            AwakeningCounter c = new AwakeningCounter(5);
+            for (int i = 0; i < 4; i++)
+                Assert.False(c.Add());
+            Assert.False(c.Reached);
+            Assert.True(c.Add());
+            Assert.True(c.Reached);
+            Assert.False(c.Add()); // sonraki ölümler yeniden uyandırmaz
+            Assert.Equal(6, c.Count);
+        }
+
+        [Fact]
+        public void Sifir_olum_kabul_edilmez()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AwakeningCounter(0));
+        }
     }
 
     public class SpawnScheduleTests

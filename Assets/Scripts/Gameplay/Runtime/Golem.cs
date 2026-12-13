@@ -5,7 +5,7 @@ namespace Echoborne.Gameplay
     public enum GolemPhase { Warning, Gathering, Active, Dying }
 
     // Taşlardan oluşan küçük düşman. Doğuşu ve ölümü kendi animasyonudur:
-    //  - Uyarı: yerde mavi halka, çevreye saçılmış taşlar titrer, çekirdek yerden yükselir.
+    //  - Uyarı: çevreye saçılmış taşlar titrer, koru yanmaya başlar, çekirdek yerden yükselir (yerde halka yok).
     //  - Toplanma: taşlar dağılmanın tersi bir hareketle kalkıp yuvalarına oturur; bu sürede hasar almaz.
     //  - Savaş: kararları bir beyinden alır (Move, Face, TrySlam). Şimdilik GolemChaseBrain; ileride DQN.
     //  - Ölüm: taşlar dağılır, sekip durur, yere gömülür; golem silinir.
@@ -19,22 +19,29 @@ namespace Echoborne.Gameplay
         [SerializeField] private Light coreLight;
         [SerializeField] private Transform armLeft;
         [SerializeField] private Transform armRight;
-        [SerializeField] private Transform warnRing;
+        [SerializeField] private Transform slamMark;  // vuruş alanının yerdeki işareti, kendi ölçüsünde (slamRadius)
         [SerializeField] private Transform[] seams;   // taş aralıklarından sızan ışık: doğuşta önce bunlar belirir
         [SerializeField] private Transform[] marks;   // gözler ve oymalar: golem toplanınca yanar
 
         [Header("İskeletli gövde (boşsa kollar koddan oynar)")]
-        [SerializeField] private Animation anim;          // klipler: Bekle, Yuru, Vur
+        [SerializeField] private Animation anim;          // klipler: Bekle, yürüme, vuruş; istenirse PlayOnce ile başkaları
+        [SerializeField] private string walkClip = "Yuru";
+        [SerializeField] private string slamClip = "Vur";
         [SerializeField] private float walkClipSpeed = 1.5f;
         [SerializeField] private float slamClipTop = 1.4f;     // klipte kolların tepede olduğu an
         [SerializeField] private float slamClipImpact = 1.72f;  // klipte yumruğun yere değdiği an
         [SerializeField] private float slamClipEnd = 1.74f; // yumruk yerde kalır, sonra beklemeye geçilir
         [SerializeField] private float[] stoneHalf;       // taş pivotu ortadaysa yarı yüksekliği: yere gömülmesin
+        [SerializeField] private Vector3[] stoneHull;     // taş başına HullPoints uç nokta (m, taşın kendi ekseninde): yerde ne havada kalsın ne gömülsün
+        [SerializeField] private Vector3[] stoneFlat;     // taşın en ince ekseni: yere düşünce bunun üstüne yatar
         [SerializeField] private Renderer[] emberRenderers; // kor haritalı taşlar: parlaklık evreye göre değişir
 
         [Header("Doğuş")]
         [SerializeField] private float warnTime = 0.8f;
         [SerializeField] private float gatherTime = 1.5f;
+        [SerializeField] private float chestHeight = 1.1f;     // taşların çevresine döküldüğü yükseklik
+        [SerializeField] private bool startAsleep;             // Wake gelene kadar dağılmış taşlar hâlinde uyur (boss C)
+        [SerializeField] private Vector3[] scatter = new Vector3[0]; // (x, z, açı): taşların odada yattığı yerler, en iri taşınki önce; boşsa gövdenin çevresi
 
         [Header("Savaş")]
         [SerializeField] private float moveSpeed = 2.4f;
@@ -44,6 +51,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private float slamRadius = 3f;           // indiği noktanın çevresinde hasar alanı
         [SerializeField] private float slamDamage = 14f;
         [SerializeField] private float slamWindup = 0.55f;
+        [SerializeField] private float slamDrop = 0.12f;          // kolun tepeden yere iniş süresi
         [SerializeField] private float slamRecover = 0.45f;
         [SerializeField] private float slamCooldown = 1.8f;
 
@@ -55,10 +63,12 @@ namespace Echoborne.Gameplay
         private Damageable health;
         private Vector3[] slotPos;
         private Quaternion[] slotRot;
-        private const int CollapseSteps = 84;    // 1,4 sn dağılma, 60 adım/sn
+        public const int HullPoints = 26;
+        private const int CollapseSteps = 150;   // 2,5 sn dağılma, 60 adım/sn: boss'un en üst taşı da yere inip dursun
         private Vector3[][] collapsePos;
         private Quaternion[][] collapseRot;
         private int[] collapseRest;              // taşın yerde durduğu adım: öncesi hareket, sonrası ölü süre
+        private SphereCollider[] sleepColliders; // uyurken yerdeki iri taşların içinden geçilmez
         private Vector3 bodyScale;
         private Vector3 coreSlot;
         private Vector3[] seamScale;
@@ -67,6 +77,7 @@ namespace Echoborne.Gameplay
         private Material ember;
         private Color emberColor;
         private float emberLevel;
+        private float warnEmber = 0.05f;   // dağılmış taşların sönük koru; uykuda çok daha sönük
         private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
 
         // savaş durumu
@@ -75,7 +86,8 @@ namespace Echoborne.Gameplay
         private float slamStartedAt = -1f;
         private bool slamHit;
         private Cooldown slamTimer;
-        private Transform slamRing;   // doğuş halkasının kopyası: vuruş alanını yerde gösterir
+        private string onceClip;      // PlayOnce ile oynayan klip; yoksa null
+        private float onceEnd;
 
         // dağılma
         private Vector3[] debrisVel;
@@ -83,7 +95,9 @@ namespace Echoborne.Gameplay
 
         public GolemPhase Phase { get; private set; }
         public bool IsActive { get { return Phase == GolemPhase.Active; } }
+        public bool IsAsleep { get; private set; }
         public bool IsSlamming { get { return slamStartedAt >= 0f; } }
+        public bool IsPlayingOnce { get { return onceClip != null; } }
         public float SlamRange { get { return slamRange; } }
         public Damageable Health { get { return health; } }
         public int SlamHits { get; private set; }
@@ -119,10 +133,10 @@ namespace Echoborne.Gameplay
                 anim.playAutomatically = false;
                 bodyScale = anim.transform.localScale;
                 anim["Bekle"].wrapMode = WrapMode.Loop;
-                anim["Yuru"].wrapMode = WrapMode.Loop;
-                anim["Yuru"].speed = walkClipSpeed;
-                anim["Vur"].wrapMode = WrapMode.ClampForever;
-                anim["Vur"].speed = 0f;
+                anim[walkClip].wrapMode = WrapMode.Loop;
+                anim[walkClip].speed = walkClipSpeed;
+                anim[slamClip].wrapMode = WrapMode.ClampForever;
+                anim[slamClip].speed = 0f;
                 anim.Play("Bekle");
                 anim.Sample();
                 anim.Stop();
@@ -133,13 +147,10 @@ namespace Echoborne.Gameplay
                 }
             }
             // Instantiate konumu Awake'ten önce kurulur; toplu golem tek kare bile görünmesin diye burada
-            if (warnRing != null)
-            {
-                slamRing = Instantiate(warnRing.gameObject, transform).transform;
-                slamRing.name = "Vurus Alani";
-                slamRing.gameObject.SetActive(false);
-            }
+            ShowSlamMark(false);
             BeginWarning();
+            if (startAsleep)
+                FallAsleep();
         }
 
         private void OnEnable() { health.Died += OnDied; }
@@ -147,6 +158,27 @@ namespace Echoborne.Gameplay
         private void OnDestroy() { if (ember != null) Destroy(ember); }
 
         private float Half(int i) { return stoneHalf != null && i < stoneHalf.Length ? stoneHalf[i] : 0f; }
+
+        // q dönüşündeki taşın pivotu yerden ne kadar yukarıda durmalı
+        private float RestHeight(int i, Quaternion q)
+        {
+            if (stoneHull == null || stoneHull.Length < (i + 1) * HullPoints)
+                return Half(i) * 0.8f;
+            float low = 0f;
+            for (int k = i * HullPoints; k < (i + 1) * HullPoints; k++)
+                low = Mathf.Min(low, (q * stoneHull[k]).y);
+            return -low - 0.01f;
+        }
+
+        // yere değen taş en geniş yüzüne devrilir
+        private Quaternion LieFlat(int i, Quaternion q, float dt)
+        {
+            if (stoneFlat == null || i >= stoneFlat.Length)
+                return q;
+            Vector3 thin = q * stoneFlat[i];
+            Quaternion flat = Quaternion.FromToRotation(thin, thin.y < 0f ? Vector3.down : Vector3.up) * q;
+            return Quaternion.Slerp(q, flat, 1f - Mathf.Exp(-7f * dt));
+        }
 
         private void SetEmber(float level)
         {
@@ -172,11 +204,60 @@ namespace Echoborne.Gameplay
 
         public bool TrySlam()
         {
-            if (!IsActive || IsSlamming || !slamTimer.TryTrigger(Time.time))
+            if (!IsActive || IsSlamming || IsPlayingOnce || !slamTimer.TryTrigger(Time.time))
                 return false;
             slamStartedAt = Time.time;
             slamHit = false;
             return true;
+        }
+
+        // Bir klibi yerinde bir kez oynatır, hasarı ve kuralı yoktur (yalnız gösteri).
+        public bool PlayOnce(string clip)
+        {
+            if (!IsActive || IsSlamming || IsPlayingOnce || anim == null || anim[clip] == null)
+                return false;
+            anim[clip].wrapMode = WrapMode.ClampForever;
+            anim[clip].time = 0f;
+            onceClip = clip;
+            onceEnd = Time.time + anim[clip].length;
+            return true;
+        }
+
+        // Uyku: taşlar yerde, kıpırtısız, koru sönük. Can listesinden çıkar ki kamera uyuyana dönmesin,
+        // gövde kapsülü kapanır ki oyuncu boş yerde görünmez duvara takılmasın.
+        private void FallAsleep()
+        {
+            IsAsleep = true;
+            health.enabled = false;
+            body.enabled = false;
+            warnEmber = 0.015f;
+            SetEmber(warnEmber);
+            sleepColliders = new SphereCollider[stones.Length];
+            for (int i = 0; i < stones.Length; i++)
+            {
+                Bounds b = LyingBounds(i);
+                float r = (b.extents.x + b.extents.z) * 0.5f * 0.85f;
+                if (r < 0.25f)
+                    continue; // küçük taşın üstünden yürünür
+                Vector3 s = stones[i].lossyScale;
+                SphereCollider c = stones[i].gameObject.AddComponent<SphereCollider>();
+                c.center = stones[i].InverseTransformPoint(b.center);
+                c.radius = r / Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
+                sleepColliders[i] = c;
+            }
+        }
+
+        // Uyuyan golemi uyandırır: taşlar titrer, toplanır, savaş başlar.
+        public void Wake()
+        {
+            if (!IsAsleep)
+                return;
+            IsAsleep = false;
+            phaseStart = Time.time;
+            health.enabled = true;
+            foreach (SphereCollider c in sleepColliders)
+                if (c != null) Destroy(c);
+            sleepColliders = null;
         }
 
         // ---------------- evreler ----------------
@@ -193,11 +274,9 @@ namespace Echoborne.Gameplay
                 core.localPosition = new Vector3(0f, -0.4f, 0f);
             if (coreLight != null)
                 coreLight.intensity = 0f;
-            if (warnRing != null)
-                warnRing.gameObject.SetActive(true);
             SetMarks(false);
             SetSeams(0f);
-            SetEmber(0.05f);
+            SetEmber(warnEmber);
         }
 
         // Doğuş, dağılmanın tersidir: taşlar yuvalarından ölümdeki fizikle dökülür, yol kaydedilir,
@@ -207,7 +286,7 @@ namespace Echoborne.Gameplay
             collapsePos = new Vector3[stones.Length][];
             collapseRot = new Quaternion[stones.Length][];
             collapseRest = new int[stones.Length];
-            Vector3 center = transform.position + Vector3.up * 1.1f;
+            Vector3 center = transform.position + Vector3.up * chestHeight;
             const float dt = 1f / 60f;
             for (int i = 0; i < stones.Length; i++)
             {
@@ -221,13 +300,66 @@ namespace Echoborne.Gameplay
                 {
                     collapsePos[i][k] = p;
                     collapseRot[i][k] = q;
-                    StepDebris(ref p, ref v, ref spin, transform.position.y + Half(i) * 0.8f, dt);
-                    q = Quaternion.Euler(spin * dt) * q;
+                    StepDebris(i, ref p, ref q, ref v, ref spin, dt);
                 }
                 int rest = CollapseSteps - 1;
-                while (rest > 2 && (collapsePos[i][rest - 1] - p).sqrMagnitude < 0.05f * 0.05f)
+                while (rest > 2 && (collapsePos[i][rest - 1] - p).sqrMagnitude < 0.05f * 0.05f && Quaternion.Angle(collapseRot[i][rest - 1], q) < 3f)
                     rest--;
                 collapseRest[i] = rest;
+            }
+            if (scatter != null && scatter.Length > 0)
+                ScatterAcrossRoom();
+        }
+
+        // yerde yatan taşın dünyada kapladığı kutu
+        private Bounds LyingBounds(int i)
+        {
+            Vector3 p = collapsePos[i][collapseRest[i]];
+            Quaternion q = collapseRot[i][collapseRest[i]];
+            Bounds b = new Bounds(p, Vector3.zero);
+            if (stoneHull != null && stoneHull.Length >= (i + 1) * HullPoints)
+            {
+                b = new Bounds(p + q * stoneHull[i * HullPoints], Vector3.zero);
+                for (int k = i * HullPoints + 1; k < (i + 1) * HullPoints; k++)
+                    b.Encapsulate(p + q * stoneHull[k]);
+            }
+            return b;
+        }
+
+        // Taşlar gövdenin çevresi yerine odadaki yerlerine yatar: her yerin ortasında iri bir taş, çevresinde
+        // küçükleri. Kayıtlı yol oraya kadar uzatılır; toplanırken taş yuvarlanarak, alçak bir yayla döner.
+        private void ScatterAcrossRoom()
+        {
+            float[] foot = new float[stones.Length];
+            int[] order = new int[stones.Length];
+            for (int i = 0; i < stones.Length; i++)
+            {
+                Bounds b = LyingBounds(i);
+                foot[i] = Mathf.Max(b.extents.x, b.extents.z);
+                order[i] = i;
+            }
+            System.Array.Sort(order, (a, b) => foot[b].CompareTo(foot[a]));
+            int around = Mathf.Max(1, (stones.Length - 1) / scatter.Length); // ortadaki taşın çevresindekiler
+            for (int n = 0; n < order.Length; n++)
+            {
+                int i = order[n];
+                Vector3 spot = scatter[n % scatter.Length];
+                Vector3 target = new Vector3(spot.x, 0f, spot.y);
+                int ring = n / scatter.Length;
+                if (ring > 0)
+                    target += Quaternion.Euler(0f, spot.z + (ring - 1) * 360f / around, 0f) * Vector3.forward * (foot[order[n % scatter.Length]] + foot[i] + 0.05f);
+                Vector3 shift = target - LyingBounds(i).center;
+                shift.y = 0f;
+                float distance = shift.magnitude;
+                Vector3 axis = Vector3.Cross(Vector3.up, shift.normalized);
+                float turn = 360f * Mathf.Max(1f, Mathf.Round(distance / 5f)); // tam tur: iki uçta da duruşu aynı
+                float arc = Mathf.Min(2f, distance * 0.2f);
+                for (int k = 0; k <= collapseRest[i]; k++)
+                {
+                    float s = Mathf.SmoothStep(0f, 1f, (float)k / collapseRest[i]);
+                    collapsePos[i][k] += shift * s + Vector3.up * (arc * 4f * s * (1f - s));
+                    collapseRot[i][k] = Quaternion.AngleAxis(turn * s, axis) * collapseRot[i][k];
+                }
             }
         }
 
@@ -249,15 +381,18 @@ namespace Echoborne.Gameplay
             return away.normalized * Random.Range(1.6f, 3.2f) + Vector3.up * Random.Range(0.6f, 2f);
         }
 
-        private static void StepDebris(ref Vector3 p, ref Vector3 v, ref Vector3 spin, float ground, float dt)
+        private void StepDebris(int i, ref Vector3 p, ref Quaternion q, ref Vector3 v, ref Vector3 spin, float dt)
         {
             v += Physics.gravity * dt;
             p += v * dt;
+            q = Quaternion.Euler(spin * dt) * q;
+            float ground = transform.position.y + RestHeight(i, q);
             if (p.y >= ground)
                 return;
             p.y = ground;
             v = new Vector3(v.x * 0.55f, -v.y * 0.3f, v.z * 0.55f);
             spin *= 0.5f;
+            q = LieFlat(i, q, dt);
         }
 
         private void SetMarks(bool on)
@@ -291,9 +426,9 @@ namespace Echoborne.Gameplay
 
         private void UpdateWarning(float t)
         {
+            if (IsAsleep)
+                return; // taşlar yerde, kıpırtısız
             float k = Mathf.Clamp01(t / warnTime);
-            if (warnRing != null)
-                warnRing.localScale = Vector3.one * (0.6f + 0.4f * k + 0.05f * Mathf.Sin(t * 25f));
             for (int i = 0; i < stones.Length; i++)
             {
                 // yerinde titreme, uyarının sonuna doğru artar
@@ -306,11 +441,12 @@ namespace Echoborne.Gameplay
             SetSeams(Mathf.SmoothStep(0f, 1f, k));
             if (coreLight != null)
                 coreLight.intensity = coreIntensity * 0.35f * k;
-            SetEmber(Mathf.Lerp(0.05f, 0.45f, k));
+            SetEmber(Mathf.Lerp(warnEmber, 0.45f, k));
             if (t >= warnTime)
             {
                 Phase = GolemPhase.Gathering;
                 phaseStart = Time.time;
+                body.enabled = true; // uykudan kalkan golemde kapalıydı
             }
         }
 
@@ -325,8 +461,6 @@ namespace Echoborne.Gameplay
                 PlaceFromCollapse(i, 1f - Mathf.Pow(p, 1.45f));
             }
             float k = Mathf.Clamp01(t / gatherTime);
-            if (warnRing != null)
-                warnRing.localScale = Vector3.one * (1f - k);
             if (coreLight != null)
                 coreLight.intensity = coreIntensity * Mathf.Lerp(0.35f, 1f, k * k);
             SetEmber(Mathf.Lerp(0.45f, 2.3f, k * k * k));
@@ -340,8 +474,6 @@ namespace Echoborne.Gameplay
             phaseStart = Time.time;
             for (int i = 0; i < stones.Length; i++)
                 stones[i].SetLocalPositionAndRotation(slotPos[i], slotRot[i]);
-            if (warnRing != null)
-                warnRing.gameObject.SetActive(false);
             if (coreLight != null)
                 coreLight.intensity = coreIntensity;
             SetMarks(true);
@@ -363,13 +495,18 @@ namespace Echoborne.Gameplay
             }
             Vector3 move = moveCommand;
             float armAngle = 0f;
+            if (IsPlayingOnce && now >= onceEnd)
+                onceClip = null;
+            if (IsPlayingOnce)
+                move = Vector3.zero;
 
             if (IsSlamming)
             {
                 // kollar başın üstüne kalkar, hızla yere iner; vuruş anında hasar
                 move = Vector3.zero;
                 float s = now - slamStartedAt;
-                UpdateSlamRing(s);
+                // alanın tamamı ilk kareden görünür, büyümez; vuruştan hemen sonra söner
+                ShowSlamMark(s < slamWindup + slamDrop + SlamMarkHold);
                 if (s < slamWindup)
                 {
                     armAngle = -150f * Mathf.SmoothStep(0f, 1f, s / slamWindup);
@@ -377,24 +514,24 @@ namespace Echoborne.Gameplay
                 }
                 else
                 {
-                    float d = (s - slamWindup) / 0.12f;
+                    float d = (s - slamWindup) / slamDrop;
                     // x ekseninde eksi açı kolu öne kaldırır: -150 başın üstü, -40 önde yere vurmuş
                     armAngle = Mathf.Lerp(-150f, -40f, Mathf.Clamp01(d));
                     SlamPose(d < 1f ? Mathf.Lerp(slamClipTop, slamClipImpact, d)
-                        : Mathf.Lerp(slamClipImpact, slamClipEnd, (s - slamWindup - 0.12f) / slamRecover));
+                        : Mathf.Lerp(slamClipImpact, slamClipEnd, (s - slamWindup - slamDrop) / slamRecover));
                     if (!slamHit && d >= 1f)
                     {
                         slamHit = true;
                         Strike();
                     }
-                    if (s >= slamWindup + 0.12f + slamRecover)
+                    if (s >= slamWindup + slamDrop + slamRecover)
                         slamStartedAt = -1f;
                     else if (d >= 1f)
-                        armAngle = Mathf.Lerp(-40f, 0f, (s - slamWindup - 0.12f) / slamRecover);
+                        armAngle = Mathf.Lerp(-40f, 0f, (s - slamWindup - slamDrop) / slamRecover);
                 }
             }
 
-            Vector3 face = IsSlamming ? Vector3.zero : (faceCommand.sqrMagnitude > 0.0001f ? faceCommand : move);
+            Vector3 face = IsSlamming || IsPlayingOnce ? Vector3.zero : (faceCommand.sqrMagnitude > 0.0001f ? faceCommand : move);
             if (face.sqrMagnitude > 0.0001f)
             {
                 Quaternion want = Quaternion.LookRotation(face.normalized, Vector3.up);
@@ -405,7 +542,7 @@ namespace Echoborne.Gameplay
             // ağır, sallanarak yürüme
             float sway = move.sqrMagnitude > 0.01f ? Mathf.Sin(now * 7f) * 6f : 0f;
             if (anim != null && !IsSlamming)
-                anim.CrossFade(move.sqrMagnitude > 0.01f ? "Yuru" : "Bekle", 0.25f);
+                anim.CrossFade(onceClip ?? (move.sqrMagnitude > 0.01f ? walkClip : "Bekle"), 0.25f);
             // kor: sakinken nefes alır, kol kalkarken harlanır
             float wantEmber = IsSlamming ? 1.9f : 1f + 0.12f * Mathf.Sin(now * 3f);
             SetEmber(Mathf.MoveTowards(emberLevel, wantEmber, Time.deltaTime * 3f));
@@ -418,9 +555,9 @@ namespace Echoborne.Gameplay
         private void SlamPose(float clipTime)
         {
             if (anim == null) return;
-            if (!anim.IsPlaying("Vur") || anim["Vur"].weight < 0.01f)
-                anim.CrossFade("Vur", 0.12f);
-            anim["Vur"].time = clipTime;
+            if (!anim.IsPlaying(slamClip) || anim[slamClip].weight < 0.01f)
+                anim.CrossFade(slamClip, 0.12f);
+            anim[slamClip].time = clipTime;
         }
 
         // alan vuruşu: yumruğun indiği noktanın çevresindeki herkes (SlamArea)
@@ -450,23 +587,15 @@ namespace Echoborne.Gameplay
 
         public float SlamRadius { get { return slamRadius; } }
 
-        // Yerdeki uyarı: kol kalkarken vurulacak alan kor halkayla belirir, vuruşta dalga olup yayılır.
-        private void UpdateSlamRing(float s)
+        private const float SlamMarkHold = 0.08f;   // vuruş anında işaret bu kadar daha kalır
+
+        private void ShowSlamMark(bool on)
         {
-            if (slamRing == null) return;
-            float ringScale = slamRadius / 1.15f; // halka meshinin dış yarıçapı 1,15 m
-            float k;
-            if (s < slamWindup)
-                k = Mathf.Lerp(0.25f, 1f, Mathf.SmoothStep(0f, 1f, s / slamWindup)) + 0.03f * Mathf.Sin(s * 40f);
-            else
-            {
-                float w = (s - slamWindup - 0.12f) / 0.3f;   // vuruştan sonra 0,3 sn şok dalgası
-                if (w > 1f) { slamRing.gameObject.SetActive(false); return; }
-                k = 1f + 0.35f * Mathf.Max(0f, w);
-            }
-            slamRing.gameObject.SetActive(true);
-            slamRing.position = new Vector3(SlamCenter.x, transform.position.y + 0.03f, SlamCenter.z);
-            slamRing.localScale = Vector3.one * ringScale * k;
+            if (slamMark == null) return;
+            if (slamMark.gameObject.activeSelf != on)
+                slamMark.gameObject.SetActive(on);
+            if (on)
+                slamMark.position = new Vector3(SlamCenter.x, transform.position.y + 0.03f, SlamCenter.z);
         }
 
         // ---------------- ölüm ----------------
@@ -476,17 +605,15 @@ namespace Echoborne.Gameplay
             Phase = GolemPhase.Dying;
             phaseStart = Time.time;
             slamStartedAt = -1f;
+            onceClip = null;
             body.enabled = false;
             SetMarks(false);
             if (anim != null)
                 anim.Stop();
-            if (warnRing != null)
-                warnRing.gameObject.SetActive(false);
-            if (slamRing != null)
-                slamRing.gameObject.SetActive(false);
+            ShowSlamMark(false);
             debrisVel = new Vector3[stones.Length];
             debrisSpin = new Vector3[stones.Length];
-            Vector3 center = transform.position + Vector3.up * 1.1f;
+            Vector3 center = transform.position + Vector3.up * chestHeight;
             for (int i = 0; i < stones.Length; i++)
             {
                 // kollar da gövdeye bağlansın: hepsi kökün altında serbest kalır
@@ -506,15 +633,16 @@ namespace Echoborne.Gameplay
             {
                 Transform s = stones[i];
                 Vector3 p = s.position;
-                float ground = transform.position.y + Half(i) * 0.8f;
                 if (!sinking)
                 {
-                    StepDebris(ref p, ref debrisVel[i], ref debrisSpin[i], ground, dt);
-                    s.Rotate(debrisSpin[i] * dt, Space.World);
+                    Quaternion q = s.rotation;
+                    StepDebris(i, ref p, ref q, ref debrisVel[i], ref debrisSpin[i], dt);
+                    s.rotation = q;
                 }
                 else
                 {
-                    p.y -= dt * 0.5f / sinkTime;
+                    // iri taş da silinmeden önce tamamen gömülsün
+                    p.y -= dt * Mathf.Max(0.5f, 2.2f * RestHeight(i, s.rotation)) / sinkTime;
                 }
                 s.position = p;
             }

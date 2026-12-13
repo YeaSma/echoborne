@@ -17047,7 +17047,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: efdfecd6944a6e54a8a126bf2be3112d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.GolemSpawner
-  prefab: {fileID: 7789957592655008662, guid: 5d080929aa082eb45b8f4cf33eee3a29, type: 3}
+  prefab: {fileID: 6036318618309399333, guid: da95a7179006c5e498ce3038ca152e47, type: 3}
   rules:
     Half: 15
     WallMargin: 3.2

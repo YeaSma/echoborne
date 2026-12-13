@@ -29,7 +29,10 @@ namespace Echoborne.EditorTools
             new Vector3(-12.6f, 3.6f, 1.6f),                                        // sol kaya öbeği
         };
 
-        // boss C'nin dağılmış taşları (x, z, boyut, dönüş). Uyanınca bunlar toplanır.
+        // boss C'nin dirildiği yer: arka orta
+        public static readonly Vector3 BossSpot = new Vector3(0f, 0f, 5f);
+
+        // boss C'nin taşlarının yattığı yerler (x, z, boyut, dönüş). Uyanınca bunlardan toplanır (Golem.scatter).
         public static readonly Vector4[] CStones =
         {
             new Vector4(-7.5f, 7.2f, 1.0f, 20f), new Vector4(-3f, 9f, 0.8f, 140f), new Vector4(2f, 7.8f, 1.1f, 260f),
@@ -51,7 +54,6 @@ namespace Echoborne.EditorTools
             BuildCaveWalls(root, rng);
             BuildLights(root);
             BuildLandmarks(root);
-            BuildCStones(root);
             BuildRubble(root, rng);
             BuildEmbers(root);
             LavKit.Volume();
@@ -252,14 +254,6 @@ namespace Echoborne.EditorTools
                 float s = 0.4f + (float)r.NextDouble() * 0.65f;
                 LavKit.Rock(g, "Yarik Kiyi Tasi", r.Next(LavKit.RockCount), new Vector3(LeftBankX + 0.1f + (float)(r.NextDouble() - 0.5) * 0.6f, -0.18f, z), s, (float)r.NextDouble() * 360f, false);
             }
-        }
-
-        private static void BuildCStones(GameObject root)
-        {
-            GameObject g = new GameObject("Boss C Taslari");
-            g.transform.SetParent(root.transform, false);
-            for (int i = 0; i < CStones.Length; i++)
-                LavKit.CStone(g, i, new Vector3(CStones[i].x, 0f, CStones[i].y), CStones[i].z, CStones[i].w);
         }
 
         private static void BuildRubble(GameObject root, Random r)

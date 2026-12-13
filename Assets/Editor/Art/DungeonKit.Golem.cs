@@ -31,8 +31,6 @@ namespace Echoborne.EditorTools
             Material glow = ArtGen.Mat("YankiCekirdek", new Color(0.25f, 0.5f, 0.9f), 0.6f, 0f, new Color(0.35f, 0.7f, 1.6f) * 2.2f);
             Material seamMat = ArtGen.Mat("YankiAralik", new Color(0.15f, 0.4f, 0.95f), 0.5f, 0f, new Color(0.1f, 0.42f, 1.5f) * 1.5f);
             Material runeMat = ArtGen.Mat("YankiOyma", new Color(0.1f, 0.22f, 0.45f), 0.4f, 0f, new Color(0.08f, 0.3f, 1f) * 0.75f);
-            Material ringMat = ArtGen.Mat("GolemUyari", new Color(0.15f, 0.4f, 1f, 0.5f), 0.5f, 0f, new Color(0.12f, 0.38f, 1.4f) * 0.9f, true);
-            Mesh ring = ArtGen.SaveMesh(Annulus(0.95f, 1.15f, 48), GolemFolder + "UyariHalkasi.asset");
 
             GameObject root = new GameObject("Golem");
             CharacterController cc = root.AddComponent<CharacterController>();
@@ -128,15 +126,6 @@ namespace Echoborne.EditorTools
             l.range = 4.5f;
             l.shadows = LightShadows.None;
 
-            // doğuş uyarısı: yerde mavi halka
-            GameObject warn = new GameObject("Uyari Halkasi");
-            warn.transform.SetParent(root.transform, false);
-            warn.transform.localPosition = new Vector3(0f, 0.02f, 0f);
-            warn.AddComponent<MeshFilter>().sharedMesh = ring;
-            MeshRenderer wr = warn.AddComponent<MeshRenderer>();
-            wr.sharedMaterial = ringMat;
-            wr.shadowCastingMode = ShadowCastingMode.Off;
-
             Damageable dmg = root.AddComponent<Damageable>();
             ArenaSceneBuilder.SetField(dmg, "team", Team.Enemy);
             ArenaSceneBuilder.SetField(dmg, "maxHealth", 45f);
@@ -151,7 +140,7 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(golem, "coreLight", l);
             ArenaSceneBuilder.SetField(golem, "armLeft", arms[0]);
             ArenaSceneBuilder.SetField(golem, "armRight", arms[1]);
-            ArenaSceneBuilder.SetField(golem, "warnRing", warn.transform);
+            ArenaSceneBuilder.SetField(golem, "slamMark", SlamMark(root, "Golem", golem.SlamRadius));
             root.AddComponent<GolemChaseBrain>();
 
             Directory.CreateDirectory(Path.GetDirectoryName(GolemPrefabPath));
@@ -215,7 +204,7 @@ namespace Echoborne.EditorTools
             return go.transform;
         }
 
-        // düz halka (yerde uyarı)
+        // düz halka (yerde vuruş alanı); inner 0 ise dolu daire
         private static Mesh Annulus(float inner, float outer, int seg)
         {
             Vector3[] v = new Vector3[seg * 2];
@@ -230,7 +219,7 @@ namespace Echoborne.EditorTools
                 t[i * 6] = i * 2; t[i * 6 + 1] = n * 2; t[i * 6 + 2] = i * 2 + 1;
                 t[i * 6 + 3] = i * 2 + 1; t[i * 6 + 4] = n * 2; t[i * 6 + 5] = n * 2 + 1;
             }
-            Mesh m = new Mesh { name = "UyariHalkasi" };
+            Mesh m = new Mesh { name = "VurusAlani" };
             m.vertices = v;
             m.triangles = t;
             m.RecalculateNormals();

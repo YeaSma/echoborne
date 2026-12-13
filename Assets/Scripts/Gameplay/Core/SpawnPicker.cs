@@ -8,12 +8,18 @@ namespace Echoborne.Gameplay
     [Serializable]
     public struct SpawnRules
     {
-        public float Half;               // arena yarı genişliği (kare, merkez 0,0)
+        public float Half;               // arena yarı genişliği (x; merkez 0)
+        public float HalfDepth;          // yarı derinlik (z); 0 ise kare: Half
+        public float CenterZ;            // alanın z merkezi
         public float WallMargin;         // duvardan en az bu kadar içeride (taş çemberi duvara taşmasın)
         public float MinPlayerDistance;  // oyuncunun dibinde doğmasın
         public float MinOtherDistance;   // başka golemle iç içe doğmasın
         public float BodyRadius;         // engel alanına bu kadar pay bırakılır
         public int Attempts;
+
+        // golemin doğabileceği alanın merkezden uzanımı (duvar payı düşülmüş)
+        public float ExtentX { get { return Half - WallMargin; } }
+        public float ExtentZ { get { return (HalfDepth > 0f ? HalfDepth : Half) - WallMargin; } }
 
         public static SpawnRules Default
         {
@@ -39,12 +45,11 @@ namespace Echoborne.Gameplay
             IReadOnlyList<Vector3> obstacles, IReadOnlyList<Vector2> occupied, out Vector2 point)
         {
             if (rng == null) throw new ArgumentNullException(nameof(rng));
-            float extent = rules.Half - rules.WallMargin;
             for (int i = 0; i < Math.Max(1, rules.Attempts); i++)
             {
                 Vector2 p = new Vector2(
-                    (float)(rng.NextDouble() * 2.0 - 1.0) * extent,
-                    (float)(rng.NextDouble() * 2.0 - 1.0) * extent);
+                    (float)(rng.NextDouble() * 2.0 - 1.0) * rules.ExtentX,
+                    rules.CenterZ + (float)(rng.NextDouble() * 2.0 - 1.0) * rules.ExtentZ);
                 if (IsValid(p, rules, player, obstacles, occupied))
                 {
                     point = p;
@@ -58,8 +63,7 @@ namespace Echoborne.Gameplay
         public static bool IsValid(Vector2 p, SpawnRules rules, Vector2 player,
             IReadOnlyList<Vector3> obstacles, IReadOnlyList<Vector2> occupied)
         {
-            float extent = rules.Half - rules.WallMargin;
-            if (Math.Abs(p.X) > extent || Math.Abs(p.Y) > extent)
+            if (Math.Abs(p.X) > rules.ExtentX || Math.Abs(p.Y - rules.CenterZ) > rules.ExtentZ)
                 return false;
             if (Vector2.DistanceSquared(p, player) < rules.MinPlayerDistance * rules.MinPlayerDistance)
                 return false;
