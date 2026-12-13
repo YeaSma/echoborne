@@ -17,11 +17,15 @@ namespace Echoborne.EditorTools
         public const float Half = 15f;      // arena 30 x 30 m
         private const float WallOffset = DungeonKit.WallDepth * 0.5f;
 
-        // golemlerin toplanacağı yerler (ileride doğma noktası)
-        public static readonly Vector3[] GolemSpots =
+        // büyük dekorun kapladığı alanlar (x, z, yarıçap): kırıntılar ve ileride golem doğuşu bunlardan kaçınır
+        public static readonly Vector3[] Obstacles =
         {
-            new Vector3(-9f, 0f, 9f), new Vector3(9.5f, 0f, 10f), new Vector3(-10.5f, 0f, -3f),
-            new Vector3(10.5f, 0f, -6f), new Vector3(0.5f, 0f, 12f),
+            new Vector3(-7f, 9.5f, 1.5f), new Vector3(7f, 9.5f, 1.5f),                          // büyük sütunlar
+            new Vector3(-10f, 1.5f, 1.8f), new Vector3(-9.7f, -0.4f, 1.6f),                      // dev kaya ve levha
+            new Vector3(7.5f, -2.5f, 1.4f), new Vector3(9.7f, -1.75f, 1.4f), new Vector3(12.2f, -2.6f, 1.3f), // yıkık sütun
+            new Vector3(12f, 7.5f, 2f), new Vector3(-5.5f, 11.8f, 1.7f), new Vector3(-7.5f, -12f, 1.9f),     // kaya yığınları
+            new Vector3(11.8f, 12.3f, 2f), new Vector3(-13.4f, -7.4f, 1.6f), new Vector3(12.8f, -8.8f, 1.4f), new Vector3(-10.5f, 13f, 1f), // sandıklar
+            new Vector3(-13.4f, 13.4f, 1.3f), new Vector3(13.4f, 13.4f, 1.3f),                 // mangallı sütunlar
         };
 
         public static void Build()
@@ -36,7 +40,7 @@ namespace Echoborne.EditorTools
             BuildWalls(root);
             BuildLights(root);
             BuildPuddles(root);
-            BuildGolemPiles(root);
+            BuildLandmarks(root);
             BuildRubble(root, rng);
             BuildRags(root);
             DungeonKit.BakeReflections(root, new Vector3(0f, 1.5f, 0f), new Vector3(Half * 2f, 6f, Half * 2f), "ArenaYansima");
@@ -111,7 +115,7 @@ namespace Echoborne.EditorTools
         private static readonly Vector4[] Puddles =
         {
             // x, z, boyut, dönüş
-            new Vector4(-6f, 4f, 1.2f, 20f), new Vector4(5.5f, -3.5f, 0.9f, -35f), new Vector4(-10f, -9f, 0.85f, 70f),
+            new Vector4(-6f, 4f, 1.2f, 20f), new Vector4(4.3f, -5f, 0.9f, -35f), new Vector4(-10f, -9f, 0.85f, 70f),
             new Vector4(9f, 6f, 1.0f, 10f), new Vector4(-1.5f, 9.5f, 0.7f, 55f), new Vector4(-3f, -11f, 0.6f, -10f),
             new Vector4(11f, -11f, 0.95f, 30f), new Vector4(2.5f, 1.5f, 0.95f, -60f),
         };
@@ -124,12 +128,38 @@ namespace Echoborne.EditorTools
                 DungeonKit.Puddle(g, i, new Vector3(Puddles[i].x, 0f, Puddles[i].y), Puddles[i].z, Puddles[i].w);
         }
 
-        private static void BuildGolemPiles(GameObject root)
+        // Büyük dekor: orta alan savaş için boş kalır, ağırlık kenarlarda ve köşelerde.
+        // Golemler sabit yığınlardan değil, rastgele noktalarda taşların toplanmasıyla doğar (golem işinde yazılacak);
+        // doğma noktası seçilirken Obstacles listesindeki alanlardan kaçınılır.
+        private static void BuildLandmarks(GameObject root)
         {
-            GameObject g = new GameObject("Golem Yiginlari");
+            GameObject g = new GameObject("Dekor");
             g.transform.SetParent(root.transform, false);
-            for (int i = 0; i < GolemSpots.Length; i++)
-                DungeonKit.GolemPile(g, "Golem Yigini " + (i + 1), GolemSpots[i], 41 + i);
+
+            // arka tarafta tavana uzanan iki büyük sütun
+            DungeonKit.Prop(g, "Buyuk Sutun Sol", "SutunBuyuk", new Vector3(-7f, 0f, 9.5f), 0f, 1f, true);
+            DungeonKit.Prop(g, "Buyuk Sutun Sag", "SutunBuyuk", new Vector3(7f, 0f, 9.5f), 30f, 1f, true);
+
+            // sol tarafta anıt taşı ve önünde yatan levha
+            DungeonKit.Monolith(g, new Vector3(-10f, 0f, 1.5f), 20f, 0);
+
+            // sağ tarafta yıkılmış sütun, parçaları duvara doğru dağılmış
+            // glTFast x eksenini çevirir: Forma'da +x'e düşen parçalar 170° dönüşle duvara (+x) doğru uzanır
+            DungeonKit.Prop(g, "Yikik Sutun", "SutunYikik", new Vector3(7.5f, 0f, -2.5f), 170f, 1f, true);
+
+            // kaya yığınları
+            DungeonKit.RockHeap(g, "Kaya Yigini 1", new Vector3(12f, 0f, 7.5f), 1.25f, 61);
+            DungeonKit.RockHeap(g, "Kaya Yigini 2", new Vector3(-5.5f, 0f, 11.8f), 1.0f, 62);
+            DungeonKit.RockHeap(g, "Kaya Yigini 3", new Vector3(-7.5f, 0f, -12f), 1.1f, 63);
+
+            // kırık dökük sandıklar, duvar diplerinde öbek öbek
+            DungeonKit.Prop(g, "Sandik 1", "Sandik", new Vector3(11.8f, 0f, 12.8f), 15f, 1f, true);
+            DungeonKit.Prop(g, "Sandik 2", "Sandik", new Vector3(12.9f, 0f, 11.6f), -20f, 0.85f, true);
+            DungeonKit.Prop(g, "Kirik Sandik 1", "SandikKirik", new Vector3(10.6f, 0f, 12.2f), 40f, 1f, true);
+            DungeonKit.Prop(g, "Kirik Sandik 2", "SandikKirik", new Vector3(-13.4f, 0f, -8.2f), 100f, 1f, true);
+            DungeonKit.Prop(g, "Sandik 3", "Sandik", new Vector3(-13.6f, 0f, -6.6f), 5f, 0.9f, true);
+            DungeonKit.Prop(g, "Kirik Sandik 3", "SandikKirik", new Vector3(12.8f, 0f, -8.8f), -30f, 1f, true);
+            DungeonKit.Prop(g, "Sandik 4", "Sandik", new Vector3(-10.5f, 0f, 13f), 10f, 1f, true);
         }
 
         private static void BuildRubble(GameObject root, Random r)
@@ -162,17 +192,15 @@ namespace Echoborne.EditorTools
             }
         }
 
-        // kırıntılar su birikintisi, golem yığını ve oyuncu/manken alanına düşmesin
+        // kırıntılar su birikintisi, büyük dekor ve oyuncu/manken alanına düşmesin
         private static bool Blocked(Vector3 p)
         {
             foreach (Vector4 w in Puddles)
                 if (Near(p, new Vector3(w.x, 0f, w.y), w.z * 1.5f)) return true;
-            foreach (Vector3 s in GolemSpots)
-                if (Near(p, s, 1.4f)) return true;
+            foreach (Vector3 o in Obstacles)
+                if (Near(p, new Vector3(o.x, 0f, o.y), o.z)) return true;
             if (Near(p, new Vector3(0f, 0f, -6f), 2f)) return true;
             if (Near(p, new Vector3(-2.5f, 0f, 3f), 1.2f) || Near(p, new Vector3(3.5f, 0f, 6f), 1.2f)) return true;
-            // arka köşelerdeki sütunlar
-            if (Near(p, new Vector3(-Half + 1.6f, 0f, Half - 1.6f), 1.3f) || Near(p, new Vector3(Half - 1.6f, 0f, Half - 1.6f), 1.3f)) return true;
             return false;
         }
 

@@ -19,6 +19,7 @@ namespace Echoborne.EditorTools
         public const float WallDepth = 0.7f;
 
         private static Mesh[] rocks;
+        private static Mesh[] bigRocks;
         private static Material rockMat, rockWetMat, pileMat;
 
         // ---------------- hazırlık ----------------
@@ -35,6 +36,11 @@ namespace Echoborne.EditorTools
                 Mesh m = ArtGen.Rock(100 + i, 0.5f, squash, 0.22f, 3 + r.Next(3), 0.35f);
                 rocks[i] = ArtGen.SaveMesh(m, RockFolder + "Kaya_" + i + ".asset");
             }
+            // dev kayalar: dikine (anıt taşı) ve yassı (levha)
+            bigRocks = new Mesh[3];
+            bigRocks[0] = ArtGen.SaveMesh(ArtGen.Rock(150, 0.5f, new Vector3(0.95f, 1.75f, 0.8f), 0.2f, 4, 0.4f), RockFolder + "KayaDev_0.asset");
+            bigRocks[1] = ArtGen.SaveMesh(ArtGen.Rock(151, 0.5f, new Vector3(1.1f, 1.45f, 0.9f), 0.22f, 5, 0.4f), RockFolder + "KayaDev_1.asset");
+            bigRocks[2] = ArtGen.SaveMesh(ArtGen.Rock(152, 0.5f, new Vector3(1.7f, 0.32f, 1.05f), 0.12f, 3, 0.45f), RockFolder + "KayaLevha.asset");
             for (int i = 0; i < 4; i++)
                 ArtGen.SaveMesh(ArtGen.Blob(200 + i, 1f, 0.28f), BlobFolder + "Yama_" + i + ".asset");
             for (int i = 0; i < 3; i++)
@@ -272,7 +278,95 @@ namespace Echoborne.EditorTools
             l.range = 3.4f;
         }
 
+        // ---------------- büyük dekor ----------------
+
+        // Forma GLB dekoru: malzemeler eşlenir, her parçaya dışbükey çarpışma eklenir
+        public static GameObject Prop(GameObject parent, string name, string glb, Vector3 pos, float yaw, float scale, bool collide)
+        {
+            GameObject proto = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Forma/" + glb + ".glb");
+            if (proto == null)
+                throw new InvalidOperationException("GLB yok: " + glb);
+            GameObject p = (GameObject)PrefabUtility.InstantiatePrefab(proto);
+            p.name = name;
+            p.transform.SetParent(parent.transform, false);
+            p.transform.localPosition = pos;
+            p.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            p.transform.localScale = Vector3.one * scale;
+            Remap(p);
+            MakeStatic(p);
+            if (collide)
+            {
+                foreach (MeshFilter mf in p.GetComponentsInChildren<MeshFilter>())
+                {
+                    // çok ince parçalar (tahta, kıymık) yürümeyi engellemesin
+                    Bounds b = mf.sharedMesh.bounds;
+                    Vector3 s = Vector3.Scale(b.size, mf.transform.lossyScale);
+                    if (Mathf.Min(s.x, Mathf.Min(s.y, s.z)) < 0.08f && Mathf.Max(s.x, Mathf.Max(s.y, s.z)) < 1.2f) continue;
+                    MeshCollider mc = mf.gameObject.AddComponent<MeshCollider>();
+                    mc.sharedMesh = mf.sharedMesh;
+                    mc.convex = true;
+                }
+            }
+            return p;
+        }
+
+        // dikine anıt taşı ve önünde yatan taş levha
+        public static void Monolith(GameObject parent, Vector3 pos, float yaw, int variant)
+        {
+            GameObject g = new GameObject("Dev Kaya");
+            g.transform.SetParent(parent.transform, false);
+            g.transform.localPosition = pos;
+            g.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            RockMesh(g, "Ant Tasi", bigRocks[variant % 2], Vector3.zero, 2.3f, 15f, rockMat, true);
+            RockMesh(g, "Levha", bigRocks[2], new Vector3(0.3f, 0f, -1.9f), 1.6f, -10f, rockWetMat, true);
+            RockMesh(g, "Kirinti 1", rocks[3], new Vector3(-1.2f, 0f, -0.6f), 0.35f, 40f, rockMat, false);
+            RockMesh(g, "Kirinti 2", rocks[6], new Vector3(1.4f, 0f, 0.4f), 0.28f, 120f, rockMat, false);
+        }
+
+        // kaya yığını: iri taşlar altta, birkaçı üstte, kenarlarda ufaklar
+        public static void RockHeap(GameObject parent, string name, Vector3 center, float radius, int seed)
+        {
+            GameObject g = new GameObject(name);
+            g.transform.SetParent(parent.transform, false);
+            g.transform.localPosition = center;
+            Random r = new Random(seed);
+            int baseCount = 5 + r.Next(3);
+            for (int i = 0; i < baseCount; i++)
+            {
+                float a = (float)(i * Math.PI * 2 / baseCount + r.NextDouble() * 0.6);
+                float d = radius * (0.25f + (float)r.NextDouble() * 0.5f);
+                Vector3 p = new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d);
+                RockMesh(g, "Taban " + i, rocks[r.Next(rocks.Length)], p, radius * (0.6f + (float)r.NextDouble() * 0.35f), (float)r.NextDouble() * 360f, r.NextDouble() < 0.25 ? rockWetMat : rockMat, true);
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 p = new Vector3((float)(r.NextDouble() - 0.5) * radius * 0.5f, radius * (0.28f + i * 0.12f), (float)(r.NextDouble() - 0.5) * radius * 0.5f);
+                RockMesh(g, "Ust " + i, rocks[r.Next(rocks.Length)], p, radius * (0.5f - i * 0.12f), (float)r.NextDouble() * 360f, rockMat, false);
+            }
+            for (int i = 0; i < 7; i++)
+            {
+                float a = (float)(r.NextDouble() * Math.PI * 2);
+                float d = radius * (0.95f + (float)r.NextDouble() * 0.6f);
+                RockMesh(g, "Kirinti " + i, rocks[r.Next(rocks.Length)], new Vector3(Mathf.Cos(a) * d, 0f, Mathf.Sin(a) * d), 0.12f + (float)r.NextDouble() * 0.2f, (float)r.NextDouble() * 360f, rockMat, false);
+            }
+        }
+
         // ---------------- yardımcılar ----------------
+
+        private static GameObject RockMesh(GameObject parent, string name, Mesh mesh, Vector3 pos, float scale, float yaw, Material mat, bool collide)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(parent.transform, false);
+            go.transform.localPosition = pos;
+            go.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            go.transform.localScale = Vector3.one * scale;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            if (collide)
+                go.AddComponent<MeshCollider>().convex = true;
+            go.isStatic = true;
+            return go;
+        }
 
         private static GameObject RockWith(GameObject parent, string name, int variant, Vector3 pos, float scale, float yaw, Material mat, bool collide)
         {
@@ -317,7 +411,8 @@ namespace Echoborne.EditorTools
                 Pair("tas", ArtGen.Mat("DuvarTasA", new Color(0.22f, 0.22f, 0.24f), 0.14f)),
                 Pair("harc", ArtGen.Mat("Harc", new Color(0.05f, 0.05f, 0.055f), 0.05f)),
                 Pair("demir", ArtGen.Mat("Demir", new Color(0.1f, 0.1f, 0.11f), 0.45f, 0.7f)),
-                Pair("ahsap", ArtGen.Mat("Ahsap", new Color(0.22f, 0.14f, 0.08f), 0.2f)),
+                Pair("ahsap_koyu", ArtGen.Mat("AhsapKoyu", new Color(0.13f, 0.085f, 0.05f), 0.35f)),
+                Pair("ahsap", ArtGen.Mat("Ahsap", new Color(0.26f, 0.17f, 0.1f), 0.3f)),
                 Pair("bez", ArtGen.Mat("MesaleBezi", new Color(0.14f, 0.11f, 0.09f), 0.2f)),
                 Pair("kor", ArtGen.Mat("Kor", new Color(0.6f, 0.2f, 0.05f), 0.3f, 0f, new Color(2.4f, 0.6f, 0.08f))),
                 Pair("alev", ArtGen.Mat("Alev", new Color(1f, 0.55f, 0.15f), 0.2f, 0f, new Color(4f, 1.6f, 0.35f))),
