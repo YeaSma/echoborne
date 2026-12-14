@@ -22,13 +22,8 @@ namespace Echoborne.EditorTools
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            // oyuncunun malzemeleri Arena 0'dan; burada yalnız okunur, değiştirilmez
-            Material cloth = LoadMat("Oyuncu");
-            Material scarf = LoadMat("KizilAtki");
-            Material steel = LoadMat("Celik");
-
             Oda2Environment.Build();
-            GameObject player = ArenaSceneBuilder.BuildPlayer(cloth, scarf, steel);
+            GameObject player = ArenaSceneBuilder.BuildPlayer();
             // Oda 1'den gelen merdivenin başında, odaya bakar
             player.transform.SetPositionAndRotation(Oda2Environment.PlayerSpawn, Quaternion.Euler(0f, 90f, 0f));
             Camera cam = ArenaSceneBuilder.BuildCamera(player.transform);
@@ -121,14 +116,6 @@ namespace Echoborne.EditorTools
                 Debug.LogException(e);
                 EditorApplication.Exit(1);
             }
-        }
-
-        private static Material LoadMat(string name)
-        {
-            Material m = AssetDatabase.LoadAssetAtPath<Material>("Assets/Art/Materials/" + name + ".mat");
-            if (m == null)
-                throw new InvalidOperationException("Malzeme yok: " + name + " (önce Arena sahnesi kurulmalı)");
-            return m;
         }
 
         // Arena listede başta kalır, Oda 2 sona eklenir

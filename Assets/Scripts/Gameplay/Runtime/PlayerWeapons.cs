@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -54,7 +55,23 @@ namespace Echoborne.Gameplay
             return true;
         }
 
-        public bool Attack() { return Current != null && Current.TryAttack(); }
-        public bool Skill() { return Current != null && Current.TrySkill(); }
+        // silah gerçekten kullanılınca; ikinci değer beceri mi. Gövde animasyonu bunu dinler.
+        public event Action<WeaponBase, bool> Used;
+
+        public bool Attack()
+        {
+            if (Current == null || !Current.TryAttack())
+                return false;
+            Used?.Invoke(Current, false);
+            return true;
+        }
+
+        public bool Skill()
+        {
+            if (Current == null || !Current.TrySkill())
+                return false;
+            Used?.Invoke(Current, true);
+            return true;
+        }
     }
 }
