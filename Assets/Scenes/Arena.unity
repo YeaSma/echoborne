@@ -2457,6 +2457,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.SwordWeapon
   displayName: "Yadig\xE2r k\u0131l\u0131\xE7"
   visual: {fileID: 797358612}
+  swingMoveScale: 0.35
+  swingMoveTime: 0.35
   comboDamage:
   - 10
   - 10
@@ -17050,6 +17052,8 @@ MonoBehaviour:
   prefab: {fileID: 6036318618309399333, guid: da95a7179006c5e498ce3038ca152e47, type: 3}
   rules:
     Half: 15
+    HalfDepth: 0
+    CenterZ: 0
     WallMargin: 3.2
     MinPlayerDistance: 6
     MinOtherDistance: 3.5
@@ -17079,8 +17083,10 @@ MonoBehaviour:
   - {x: 13.4, y: 13.4, z: 1.3}
   - {x: -2.5, y: 3, z: 1}
   - {x: 3.5, y: 6, z: 1}
-  maxAlive: 3
-  interval: 5
+  waves: 030000000400000005000000
+  maxAlive: 4
+  spawnGap: 1.2
+  wavePause: 3
   firstDelay: 3
   seed: 0
   autoRun: 1

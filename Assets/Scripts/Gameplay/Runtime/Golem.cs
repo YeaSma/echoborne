@@ -246,8 +246,28 @@ namespace Echoborne.Gameplay
 
         internal Vector3 LeadCommand { get { return leadCommand; } }
 
+        // Kombolu yere vurmada (C) vuruştan sonraki kısa pencere: beyin TryAttack(0) derse sıradaki vuruş gelir, demezse
+        // kombo biter. Sürdürme kararı beynindir (Emre, 2026-12-14); her vuruş ayrı AttackCast'tir.
+        public bool CanChain
+        {
+            get
+            {
+                if (!IsActive || !IsSlamming || !slamHit || slamChains || slamIndex + 1 >= steps.Length)
+                    return false;
+                SlamStep step = steps[slamIndex];
+                return Time.time - slamStartedAt < step.Windup + step.Drop + step.ChainRecover;
+            }
+        }
+
         public bool TrySlam()
         {
+            if (CanChain)
+            {
+                slamChains = true;
+                LastCast.EndMove();
+                NewCast(0);
+                return true;
+            }
             if (!IsActive || IsAttacking || !slamTimer.TryTrigger(Time.time))
                 return false;
             slamIndex = 0;
@@ -288,14 +308,15 @@ namespace Echoborne.Gameplay
         // 0 = hazır, 1 = yeni kullanıldı; durum vektörüne bu girer
         public float AttackCooldown01(int slot)
         {
-            return slot == 0 ? slamTimer.Normalized(Time.time) : attacks[slot - 1].Cooldown01;
+            return slot == 0 ? (CanChain ? 0f : slamTimer.Normalized(Time.time)) : attacks[slot - 1].Cooldown01;
         }
 
         // Yuvanın gerçek hasar alanı: golem oyuncuya bakarken en yakın ve en uzak isabet uzaklığı (m). Ağın gözlemine bu girer.
         public void AttackRange(int slot, out float min, out float max)
         {
-            min = slot == 0 ? Mathf.Max(0f, steps[0].Offset - steps[0].Radius) : attacks[slot - 1].HitMin;
-            max = slot == 0 ? steps[0].Offset + steps[0].Radius : attacks[slot - 1].HitMax;
+            SlamStep step = steps[CanChain ? slamIndex + 1 : 0];
+            min = slot == 0 ? Mathf.Max(0f, step.Offset - step.Radius) : attacks[slot - 1].HitMin;
+            max = slot == 0 ? step.Offset + step.Radius : attacks[slot - 1].HitMax;
         }
 
         // geçici beynin saldırıya kalktığı uzaklık; hasar alanından dardır (AttackRange'e bakın)
@@ -653,22 +674,18 @@ namespace Echoborne.Gameplay
                 }
                 else
                 {
-                    float recover = slamChains ? step.ChainRecover : step.Recover;
                     float d = (s - step.Windup) / step.Drop;
-                    float back = (s - step.Windup - step.Drop) / recover;
+                    float back = (s - step.Windup - step.Drop) / step.Recover;
                     // x ekseninde eksi açı kolu öne kaldırır: -150 başın üstü, -40 önde yere vurmuş
                     armAngle = Mathf.Lerp(-150f, -40f, Mathf.Clamp01(d));
                     if (!slamHit && d >= 1f)
                     {
                         slamHit = true;
                         Strike();
-                        slamChains = slamIndex + 1 < steps.Length && EnemyWithin(step.Offset + step.Radius);
-                        recover = slamChains ? step.ChainRecover : step.Recover;
-                        back = (s - step.Windup - step.Drop) / recover;
                     }
                     Pose(stepState[slamIndex], d < 1f ? Mathf.Lerp(step.ClipTop, step.ClipImpact, d)
-                        : Mathf.Lerp(step.ClipImpact, step.ClipEnd, back * (recover / step.Recover)));
-                    if (d >= 1f && back >= 1f)
+                        : Mathf.Lerp(step.ClipImpact, step.ClipEnd, back));
+                    if (d >= 1f && (back >= 1f || (slamChains && back * step.Recover >= step.ChainRecover)))
                     {
                         ShowSlamMark(false);
                         if (slamChains)
@@ -726,12 +743,6 @@ namespace Echoborne.Gameplay
         }
 
         private const float MaxHeadBend = 38f;
-
-        private bool EnemyWithin(float distance)
-        {
-            Damageable d = NearestEnemy();
-            return d != null && Vector3.Distance(d.transform.position, transform.position) <= distance;
-        }
 
         // alan vuruşu: yumruğun indiği noktanın çevresindeki herkes (SlamArea)
         private void Strike()

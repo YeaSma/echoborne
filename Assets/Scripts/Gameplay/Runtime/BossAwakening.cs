@@ -2,24 +2,21 @@ using UnityEngine;
 
 namespace Echoborne.Gameplay
 {
-    // Oda 2'nin akışı: boss odaya dağılmış taşlar hâlinde uyur. Belli sayıda mob ölünce uyanır.
-    // Doğurucu da yalnız o kadar mob çıkarır; boss dirildiğinde odada başka mob kalmaz.
+    // Oda 2'nin akışı: boss odaya dağılmış taşlar hâlinde uyur. Son dalganın son mobu da ölünce uyanır.
     public class BossAwakening : MonoBehaviour
     {
         [SerializeField] private GolemSpawner spawner;
         [SerializeField] private Golem boss;                       // sahnede, uykuda başlar
-        [SerializeField, Min(1)] private int deathsToWake = 12;    // beşle başlandı, oynayınca kolay geldi (Emre, 2026-12-14)
 
         private AwakeningCounter counter;
 
         public Golem Boss { get { return boss; } }
-        public int DeathsToWake { get { return deathsToWake; } }
+        public int DeathsToWake { get { return counter.Required; } }
         public int Deaths { get { return counter.Count; } }
 
         private void Awake()
         {
-            counter = new AwakeningCounter(deathsToWake);
-            spawner.SpawnLimit = deathsToWake;
+            counter = new AwakeningCounter(spawner.WaveTotal);
         }
 
         private void OnEnable() { spawner.GolemDied += OnMobDied; }

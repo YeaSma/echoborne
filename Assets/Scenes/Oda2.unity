@@ -2361,8 +2361,10 @@ MonoBehaviour:
   - {x: -4.6, y: 4, z: 0.72}
   - {x: -5.2, y: -6.8, z: 0.72}
   - {x: -1.6, y: -10.6, z: 0.66}
-  maxAlive: 2
-  interval: 5
+  waves: 03000000040000000500000006000000
+  maxAlive: 3
+  spawnGap: 1.2
+  wavePause: 3
   firstDelay: 3
   seed: 0
   autoRun: 1
@@ -2380,7 +2382,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.BossAwakening
   spawner: {fileID: 85003282}
   boss: {fileID: 887283976}
-  deathsToWake: 12
 --- !u!4 &85003284
 Transform:
   m_ObjectHideFlags: 0
@@ -22095,6 +22096,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.SwordWeapon
   displayName: "Yadig\xE2r k\u0131l\u0131\xE7"
   visual: {fileID: 1549648009}
+  swingMoveScale: 0.35
+  swingMoveTime: 0.35
   comboDamage:
   - 10
   - 10

@@ -48,6 +48,8 @@ namespace Echoborne.Gameplay
             golem.Face(direct || way == Vector3.zero ? to : way); // dolaşırken yürüdüğü yere bakar
 
             // seçim yapmaz, sırası geleni dener: saldırılar görülsün diye. Seçimi ağ öğrenecek.
+            if (golem.CanChain && golem.AttackReaches(0, dist))
+                golem.TryAttack(0);
             if (golem.IsAttacking || Vector3.Angle(transform.forward, to) >= 35f)
                 return;
             for (int i = 0; i < golem.AttackCount; i++)

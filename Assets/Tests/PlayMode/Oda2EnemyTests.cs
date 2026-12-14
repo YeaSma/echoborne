@@ -62,7 +62,7 @@ namespace Echoborne.Tests
         {
             Golem c = flow.Boss;
             Assert.IsTrue(c.IsAsleep);
-            Assert.AreEqual(12, flow.DeathsToWake);
+            Assert.AreEqual(18, flow.DeathsToWake);
             Assert.AreEqual(0f, c.Health.TakeDamage(999f, Vector3.zero));
             CollectionAssert.DoesNotContain(Damageable.All, c.Health, "Uyuyan boss can listesinde, kamera ona döner.");
             Assert.AreEqual(0, Object.FindAnyObjectByType<CameraRig>().EngagedCount);
@@ -167,7 +167,7 @@ namespace Echoborne.Tests
                     foreach (MeshRenderer r in g.GetComponentsInChildren<MeshRenderer>())
                         Assert.That(r.bounds.center.x, Is.InRange(-14.6f, 14.6f), "B'nin taşı lava düştü.");
                 }
-                Assert.LessOrEqual(spawner.Alive.Count, 2);
+                Assert.LessOrEqual(spawner.Alive.Count, spawner.MaxAlive);
             }
             Assert.AreEqual(flow.DeathsToWake, flow.Deaths);
             yield return new WaitForSeconds(15f);

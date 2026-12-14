@@ -71,6 +71,27 @@ namespace Echoborne.Tests
         }
 
         [UnityTest]
+        public IEnumerator Vururken_yavas_yurur_atilma_yavaslamaz()
+        {
+            bot.Move = new Vector2(1f, 0f);
+            yield return null;
+            yield return null;
+            float full = player.PlanarVelocity.magnitude;
+            for (int i = 0; i < 20; i++)
+            {
+                bot.PressAttack();   // bekleme süresince de basılı
+                yield return null;
+            }
+            Assert.AreEqual(full * 0.35f, player.PlanarVelocity.magnitude, 0.01f, "Vururken yürüyüş yavaşlamadı.");
+            bot.PressDash();
+            yield return null;
+            yield return null;
+            Assert.Greater(player.PlanarVelocity.magnitude, full * 2f, "Vuruş atılmayı yavaşlattı.");
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(full, player.PlanarVelocity.magnitude, 0.01f, "Vuruş bitince hız geri gelmedi.");
+        }
+
+        [UnityTest]
         public IEnumerator Beceri_beklemeye_girer()
         {
             SwordWeapon sword = player.GetComponentInChildren<SwordWeapon>();

@@ -128,7 +128,7 @@ namespace Echoborne.Gameplay
                 weapons.Skill();
 
             // hareket
-            Vector3 planar = dashing ? dashDirection * dashSpeed : moveDir * moveSpeed;
+            Vector3 planar = dashing ? dashDirection * dashSpeed : moveDir * (moveSpeed * weapons.MoveScale);
             if (body.isGrounded && verticalSpeed < 0f)
                 verticalSpeed = -2f;
             verticalSpeed += gravity * Time.deltaTime;

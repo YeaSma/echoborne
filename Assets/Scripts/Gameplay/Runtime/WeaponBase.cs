@@ -9,6 +9,17 @@ namespace Echoborne.Gameplay
         [SerializeField] private string displayName = "Silah";
         [SerializeField] private GameObject visual;
 
+        // Vururken yürüyüş yavaşlar: golemin çevresinde tam hızla dönerken bedava vurulmasın (Emre, 2026-12-14).
+        // Atılma yavaşlamaz, vuruştan her an atılarak çıkılır.
+        [Header("Vururken yürüyüş")]
+        [SerializeField, Range(0f, 1f)] private float swingMoveScale = 0.35f;
+        [SerializeField] private float swingMoveTime = 0.35f;
+
+        private float slowUntil;
+
+        public float MoveScale { get { return Time.time < slowUntil ? swingMoveScale : 1f; } }
+        protected void SlowWalk() { slowUntil = Time.time + swingMoveTime; }
+
         public string DisplayName { get { return displayName; } }
         public bool Equipped { get; private set; }
         protected Damageable Owner { get; private set; }

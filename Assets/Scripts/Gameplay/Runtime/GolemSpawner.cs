@@ -6,14 +6,16 @@ using NVector3 = System.Numerics.Vector3;
 namespace Echoborne.Gameplay
 {
     // Golemleri arenada rastgele, her seferinde değişen noktalarda doğurur. Kural tabanlıdır
-    // (yapay zekâ değil): nokta seçimi SpawnPicker'da, zamanlama SpawnSchedule'da.
+    // (yapay zekâ değil): nokta seçimi SpawnPicker'da, dalgaların zamanlaması WaveSchedule'da.
     public class GolemSpawner : MonoBehaviour
     {
         [SerializeField] private Golem prefab;
         [SerializeField] private SpawnRules rules = SpawnRules.Default;
         [SerializeField] private Vector3[] obstacles = new Vector3[0]; // (x, z, yarıçap): büyük dekor
+        [SerializeField] private int[] waves = { 3, 4, 5 };            // dalga başına golem sayısı
         [SerializeField] private int maxAlive = 3;
-        [SerializeField] private float interval = 5f;
+        [SerializeField] private float spawnGap = 1.2f;                // aynı dalganın golemleri arasında
+        [SerializeField] private float wavePause = 3f;                 // dalga bitince yenisine kadar
         [SerializeField] private float firstDelay = 3f;
         [SerializeField] private int seed = 0;            // 0 = her oyunda farklı
         [SerializeField] private bool autoRun = true;
@@ -22,13 +24,16 @@ namespace Echoborne.Gameplay
         private readonly List<NVector2> occupied = new List<NVector2>();
         private NVector3[] obstacleList;
         private System.Random rng;
-        private SpawnSchedule schedule;
+        private WaveSchedule schedule;
         private Transform player;
 
         public bool AutoRun { get { return autoRun; } set { autoRun = value; } }
         public IReadOnlyList<Golem> Alive { get { return alive; } }
         public int TotalSpawned { get; private set; }
-        public int SpawnLimit { get; set; }          // kendiliğinden en çok bu kadar golem doğar; 0 = sınırsız
+        public int WaveTotal { get { return WaveSchedule.Total(waves); } }   // bütün dalgalardaki golem sayısı
+        public int WaveCount { get { return waves.Length; } }
+        public int Wave { get { return schedule != null ? schedule.Wave : 0; } }
+        public int MaxAlive { get { return maxAlive; } }
         public bool Hold { get; set; }               // true iken kendiliğinden doğurmaz (oyuncu odaya girene kadar)
         public event System.Action GolemDied;
 
@@ -50,12 +55,12 @@ namespace Echoborne.Gameplay
         private void Update()
         {
             alive.RemoveAll(g => g == null || g.Health.IsDead);
-            if (Hold || !autoRun || prefab == null || (SpawnLimit > 0 && TotalSpawned >= SpawnLimit))
+            if (Hold || !autoRun || prefab == null)
                 return;
             if (schedule == null) // ilk doğuş gecikmesi doğurucu serbest kalınca başlar
-                schedule = new SpawnSchedule(maxAlive, interval, firstDelay, Time.time);
-            if (schedule.Tick(Time.time, alive.Count))
-                SpawnNow();
+                schedule = new WaveSchedule(waves, maxAlive, spawnGap, wavePause, firstDelay, Time.time);
+            if (schedule.IsDue(Time.time, alive.Count) && SpawnNow() != null)
+                schedule.Spawned(Time.time);
         }
 
         // kurallara uyan rastgele bir noktada hemen doğurur; yer yoksa null

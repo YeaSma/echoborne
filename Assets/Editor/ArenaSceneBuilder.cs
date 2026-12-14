@@ -165,11 +165,18 @@ namespace Echoborne.EditorTools
             GameObject go = new GameObject("Golem Dogurucu");
             GolemSpawner spawner = go.AddComponent<GolemSpawner>();
             SetField(spawner, "prefab", prefab);
+            SetWaves(spawner);
             Vector3[] obstacles = new Vector3[ArenaEnvironment.Obstacles.Length + 2];
             ArenaEnvironment.Obstacles.CopyTo(obstacles, 0);
             obstacles[obstacles.Length - 2] = new Vector3(-2.5f, 3f, 1f);  // Manken A
             obstacles[obstacles.Length - 1] = new Vector3(3.5f, 6f, 1f);   // Manken B
             SetField(spawner, "obstacles", obstacles);
+        }
+
+        internal static void SetWaves(GolemSpawner spawner)
+        {
+            SetField(spawner, "waves", new[] { 3, 4, 5 });
+            SetField(spawner, "maxAlive", 4);
         }
 
         internal static Camera BuildCamera(Transform player)

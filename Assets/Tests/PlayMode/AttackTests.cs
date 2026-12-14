@@ -174,25 +174,38 @@ namespace Echoborne.Tests
 
         // ---------------- C ----------------
 
+        // Kombonun sürüp sürmeyeceğine beyin karar verir: pencerede TryAttack(0) derse sıradaki vuruş gelir, demezse biter
         [UnityTest]
-        public IEnumerator C_dibindekine_uc_kez_vurur_uzaklasinca_keser()
+        public IEnumerator C_kombosunu_yalniz_beyin_isterse_surdurur([Values(1, 2, 3)] int wanted)
         {
             yield return Load(true);
             Teleport(Ahead(3f));
+            List<AttackCast> closed = new List<AttackCast>();
+            golem.AttackClosed += closed.Add;
             Assert.IsTrue(golem.TryAttack(0));
+            Assert.IsFalse(golem.CanChain, "Vurmadan kombo penceresi açıldı.");
+            int strikes = 1;
             while (golem.IsAttacking)
+            {
+                if (golem.CanChain)
+                {
+                    Assert.AreEqual(0f, golem.AttackCooldown01(0), "Pencere açıkken yuva hazır görünmüyor.");
+                    if (strikes < wanted)
+                    {
+                        AttackCast before = golem.LastCast;
+                        Assert.IsTrue(golem.TryAttack(0));
+                        Assert.IsTrue(before.Closed, "Önceki vuruşun kaydı kapanmadı.");
+                        Assert.AreNotSame(before, golem.LastCast);
+                        Assert.IsFalse(golem.TryAttack(0), "Aynı pencerede iki kez sürdürüldü.");
+                        strikes++;
+                    }
+                }
                 yield return null;
-            Assert.AreEqual(3, golem.SlamHits, "Kombo üç vuruş değil.");
-
-            player.Health.ResetHealth();
-            yield return new WaitForSeconds(2f);
-            Assert.IsTrue(golem.TryAttack(0));
-            Teleport(Ahead(11f));
-            float start = Time.time;
-            while (golem.IsAttacking)
-                yield return null;
-            Assert.AreEqual(3, golem.SlamHits);
-            Assert.Less(Time.time - start, 2.6f, "Oyuncu uzaktayken kombo sürdü.");
+            }
+            Assert.AreEqual(wanted, golem.SlamHits);
+            Assert.AreEqual(wanted, closed.Count, "Her vuruş ayrı kayıt olmalı.");
+            Assert.IsTrue(closed.All(c => c.Slot == 0 && c.Hits == 1));
+            Assert.Greater(golem.AttackCooldown01(0), 0f);
         }
 
         // Göz lavı oyuncuyu kovalar: duran da sağa sola yürüyen de yanar

@@ -44,6 +44,7 @@ namespace Echoborne.Gameplay
             if (!Equipped || !attackCooldown.TryTrigger(Time.time))
                 return false;
 
+            SlowWalk();
             int step = combo.Advance(Time.time);
             LastComboStep = step;
             float range = combo.IsFinisher(step) ? attackRange * 1.15f : attackRange;
@@ -62,6 +63,7 @@ namespace Echoborne.Gameplay
             if (!Equipped || !skillCooldown.TryTrigger(Time.time))
                 return false;
 
+            SlowWalk();
             combo.Reset();
             LastHitCount = HitArc(spinRadius, 360f, spinDamage);
             PlaySwing(0f, 360f, 0.3f);
