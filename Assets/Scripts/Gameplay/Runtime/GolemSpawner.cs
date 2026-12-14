@@ -17,6 +17,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private float spawnGap = 1.2f;                // aynı dalganın golemleri arasında
         [SerializeField] private float wavePause = 3f;                 // dalga bitince yenisine kadar
         [SerializeField] private float firstDelay = 3f;
+        [SerializeField] private float waveHeal = 25f;                 // dalga bitince oyuncuya can (Emre, 2026-12-14)
         [SerializeField] private int seed = 0;            // 0 = her oyunda farklı
         [SerializeField] private bool autoRun = true;
 
@@ -26,6 +27,7 @@ namespace Echoborne.Gameplay
         private System.Random rng;
         private WaveSchedule schedule;
         private Transform player;
+        private int deaths;
 
         public bool AutoRun { get { return autoRun; } set { autoRun = value; } }
         public IReadOnlyList<Golem> Alive { get { return alive; } }
@@ -85,8 +87,17 @@ namespace Echoborne.Gameplay
             Golem g = Instantiate(prefab, position, rot);
             g.name = "Golem " + (++TotalSpawned);
             alive.Add(g);
-            g.Health.Died += () => GolemDied?.Invoke();
+            g.Health.Died += OnDied;
             return g;
+        }
+
+        private void OnDied()
+        {
+            deaths++;
+            Damageable hp;
+            if (WaveSchedule.EndsWave(waves, deaths) && player != null && player.TryGetComponent(out hp))
+                hp.Heal(waveHeal);
+            GolemDied?.Invoke();
         }
     }
 }

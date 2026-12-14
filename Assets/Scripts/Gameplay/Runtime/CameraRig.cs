@@ -24,7 +24,9 @@ namespace Echoborne.Gameplay
         private float distance;
         private float distanceVelocity;
         private PlayerController player;
+        private float yaw, yawVelocity;
 
+        public float Yaw { get; set; }        // yana dönüş (derece); yan duvardaki kapı açılırken görünsün diye
         public Transform Target { get { return target; } set { target = value; Snap(); } }
         public int EngagedCount { get; private set; }
 
@@ -48,6 +50,7 @@ namespace Echoborne.Gameplay
 
             focus = Vector3.SmoothDamp(focus, wantFocus, ref focusVelocity, focusSmoothTime);
             distance = Mathf.SmoothDamp(distance, frame.Distance, ref distanceVelocity, distanceSmoothTime);
+            yaw = Mathf.SmoothDamp(yaw, Yaw, ref yawVelocity, 0.6f);
             Apply();
         }
 
@@ -79,7 +82,7 @@ namespace Echoborne.Gameplay
 
         private void Apply()
         {
-            Quaternion rotation = Quaternion.Euler(pitch, 0f, 0f);
+            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.SetPositionAndRotation(focus - rotation * Vector3.forward * distance, rotation);
         }
     }

@@ -14,12 +14,15 @@ namespace Echoborne.Gameplay
         public bool DashPressed { get; private set; }
         public bool SwitchPressed { get; private set; }
 
-        private bool queueAttack, queueSkill, queueDash, queueSwitch;
+        public bool InteractPressed { get; private set; }
+
+        private bool queueAttack, queueSkill, queueDash, queueSwitch, queueInteract;
 
         public void PressAttack() { queueAttack = true; }
         public void PressSkill() { queueSkill = true; }
         public void PressDash() { queueDash = true; }
         public void PressSwitch() { queueSwitch = true; }
+        public void PressInteract() { queueInteract = true; }
 
         // kuyruktaki basış bu karede görünür, sonraki karede söner
         private void Update()
@@ -28,6 +31,7 @@ namespace Echoborne.Gameplay
             SkillPressed = queueSkill; queueSkill = false;
             DashPressed = queueDash; queueDash = false;
             SwitchPressed = queueSwitch; queueSwitch = false;
+            InteractPressed = queueInteract; queueInteract = false;
         }
     }
 }

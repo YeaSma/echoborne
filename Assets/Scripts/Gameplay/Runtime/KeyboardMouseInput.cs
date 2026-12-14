@@ -10,8 +10,9 @@ namespace Echoborne.Gameplay
     {
         [SerializeField] private Camera aimCamera;
 
-        private InputAction move, attack, skill, dash, switchWeapon;
+        private InputAction move, attack, skill, dash, switchWeapon, interact;
 
+        public bool InteractPressed { get { return interact.WasPressedThisFrame(); } }
         public Vector2 Move { get { return move.ReadValue<Vector2>(); } }
         public bool HasAim { get; private set; }
         public Vector3 AimPoint { get; private set; }
@@ -46,21 +47,25 @@ namespace Echoborne.Gameplay
             switchWeapon = new InputAction("SwitchWeapon", InputActionType.Button);
             switchWeapon.AddBinding("<Keyboard>/q");
             switchWeapon.AddBinding("<Gamepad>/buttonEast");
+
+            interact = new InputAction("Interact", InputActionType.Button);
+            interact.AddBinding("<Keyboard>/e");
+            interact.AddBinding("<Gamepad>/rightShoulder");
         }
 
         private void OnEnable()
         {
-            move.Enable(); attack.Enable(); skill.Enable(); dash.Enable(); switchWeapon.Enable();
+            move.Enable(); attack.Enable(); skill.Enable(); dash.Enable(); switchWeapon.Enable(); interact.Enable();
         }
 
         private void OnDisable()
         {
-            move.Disable(); attack.Disable(); skill.Disable(); dash.Disable(); switchWeapon.Disable();
+            move.Disable(); attack.Disable(); skill.Disable(); dash.Disable(); switchWeapon.Disable(); interact.Disable();
         }
 
         private void OnDestroy()
         {
-            move.Dispose(); attack.Dispose(); skill.Dispose(); dash.Dispose(); switchWeapon.Dispose();
+            move.Dispose(); attack.Dispose(); skill.Dispose(); dash.Dispose(); switchWeapon.Dispose(); interact.Dispose();
         }
 
         private void Update()

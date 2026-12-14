@@ -12,5 +12,6 @@ namespace Echoborne.Gameplay
         bool SkillPressed { get; }
         bool DashPressed { get; }
         bool SwitchPressed { get; }
+        bool InteractPressed { get; }  // sandık, kapı
     }
 }

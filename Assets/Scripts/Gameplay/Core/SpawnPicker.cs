@@ -108,6 +108,19 @@ namespace Echoborne.Gameplay
             return n;
         }
 
+        // deaths'inci ölüm bir dalgayı bitiriyor mu
+        public static bool EndsWave(int[] waves, int deaths)
+        {
+            int n = 0;
+            foreach (int w in waves)
+            {
+                n += w;
+                if (n >= deaths)
+                    return n == deaths;
+            }
+            return false;
+        }
+
         public WaveSchedule(int[] waves, int maxAlive, float interval, float pause, float firstDelay, float now)
         {
             if (waves == null || waves.Length == 0) throw new ArgumentException("En az bir dalga gerekir.", nameof(waves));

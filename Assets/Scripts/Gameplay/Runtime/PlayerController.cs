@@ -19,8 +19,11 @@ namespace Echoborne.Gameplay
         [SerializeField] private float dashDuration = 0.16f;
         [SerializeField] private float dashCooldown = 0.8f;
 
-        [Header("Ölüm (geçici: döngü gelene kadar)")]
+        [Header("Ölüm")]
         [SerializeField] private float respawnDelay = 2f;
+        // Beklenen davranış: ölen oyuncu meydana (demirci mekânı) atılır. Meydan henüz yok; yapılana kadar Oda 1'e
+        // döner ve dalgalar baştan başlar (Emre, 2026-12-14). Meydan sahnesi gelince yalnız bu ad değişir.
+        [SerializeField] private string restartScene = "Arena";
 
         private CharacterController body;
         private Damageable health;
@@ -40,6 +43,9 @@ namespace Echoborne.Gameplay
         public Vector3 PlanarVelocity { get; private set; }
         public PlayerWeapons Weapons { get { return weapons; } }
         public Damageable Health { get { return health; } }
+        public bool RestartsRun { get; set; }      // ölünce ilk odaya döner; yalnız insan oyuncuda, bot yerinde yeniden doğar
+        public bool Frozen { get; set; }           // oda değişirken: girişe bakmaz, hasar almaz
+        public bool InteractPressed { get { return !Frozen && !health.IsDead && input != null && input.InteractPressed; } }
 
         private void Awake()
         {
@@ -50,14 +56,18 @@ namespace Echoborne.Gameplay
             spawnPosition = transform.position;
             spawnRotation = transform.rotation;
             if (input == null)
-                input = PickInput();
+                SetInput(PickInput());
         }
 
         private void OnEnable() { health.Died += OnDied; }
         private void OnDisable() { health.Died -= OnDied; }
 
         // bot ya da test girişi takmak için
-        public void SetInput(IPlayerInput source) { input = source; }
+        public void SetInput(IPlayerInput source)
+        {
+            input = source;
+            RestartsRun = source is KeyboardMouseInput;
+        }
 
         // bundan sonra ölünce burada doğar
         public void SetSpawn(Vector3 position, Quaternion rotation)
@@ -83,6 +93,12 @@ namespace Echoborne.Gameplay
             {
                 if (respawnAt > 0f && now >= respawnAt)
                     Respawn();
+                return;
+            }
+            if (Frozen)
+            {
+                health.Invulnerable = true;
+                PlanarVelocity = Vector3.zero;
                 return;
             }
             if (input == null)
@@ -147,6 +163,11 @@ namespace Echoborne.Gameplay
         private void Respawn()
         {
             respawnAt = -1f;
+            if (RestartsRun)
+            {
+                SceneTravel.Go(restartScene);
+                return;
+            }
             body.enabled = false;
             transform.SetPositionAndRotation(spawnPosition, spawnRotation);
             body.enabled = true;

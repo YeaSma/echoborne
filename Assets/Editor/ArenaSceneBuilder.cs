@@ -38,6 +38,7 @@ namespace Echoborne.EditorTools
             GameObject hud = new GameObject("DebugHud");
             DebugHud hudComp = hud.AddComponent<DebugHud>();
             SetField(hudComp, "player", player.GetComponent<PlayerController>());
+            WireExit();
 
             SetField(player.GetComponent<KeyboardMouseInput>(), "aimCamera", cam);
 
@@ -156,6 +157,36 @@ namespace Echoborne.EditorTools
             SetField(td, "wobbleRoot", wobble.transform);
         }
 
+        // çıkış doğurucuyu dinler (son dalga), yönergeyi ekrana yazar
+        private static void WireExit()
+        {
+            RoomExit exit = UnityEngine.Object.FindAnyObjectByType<RoomExit>();
+            SetField(exit, "spawner", UnityEngine.Object.FindAnyObjectByType<GolemSpawner>());
+            SetField(exit, "hud", UnityEngine.Object.FindAnyObjectByType<DebugHud>());
+        }
+
+        // Yalnız çıkış: kayıtlı sahnedeki sağ duvarı açar, kapıyı, merdiveni ve sandığı yeniden kurar; gerisine dokunmaz
+        [MenuItem("Echoborne/Oda 1 çıkışını kur")]
+        public static void BuildExitOnly()
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            DungeonKit.RoomExitDecor(GameObject.Find("Arena"), ArenaEnvironment.Half);
+            SetField(UnityEngine.Object.FindAnyObjectByType<GolemSpawner>(), "obstacles", SpawnObstacles());
+            WireExit();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static Vector3[] SpawnObstacles()
+        {
+            Vector3[] obstacles = new Vector3[ArenaEnvironment.Obstacles.Length + 2];
+            ArenaEnvironment.Obstacles.CopyTo(obstacles, 0);
+            obstacles[obstacles.Length - 2] = new Vector3(-2.5f, 3f, 1f);  // Manken A
+            obstacles[obstacles.Length - 1] = new Vector3(3.5f, 6f, 1f);   // Manken B
+            return obstacles;
+        }
+
         // golem prefabını taştan kurar, doğurucuya verir; büyük dekor ve mankenler doğma alanı dışında
         private static void BuildGolemSpawner()
         {
@@ -166,11 +197,7 @@ namespace Echoborne.EditorTools
             GolemSpawner spawner = go.AddComponent<GolemSpawner>();
             SetField(spawner, "prefab", prefab);
             SetWaves(spawner);
-            Vector3[] obstacles = new Vector3[ArenaEnvironment.Obstacles.Length + 2];
-            ArenaEnvironment.Obstacles.CopyTo(obstacles, 0);
-            obstacles[obstacles.Length - 2] = new Vector3(-2.5f, 3f, 1f);  // Manken A
-            obstacles[obstacles.Length - 1] = new Vector3(3.5f, 6f, 1f);   // Manken B
-            SetField(spawner, "obstacles", obstacles);
+            SetField(spawner, "obstacles", SpawnObstacles());
         }
 
         internal static void SetWaves(GolemSpawner spawner)
