@@ -56,9 +56,22 @@ namespace Echoborne.Tests
             Golem g = spawner.SpawnAt(player.transform.position + new Vector3(0f, 0f, 6f));
             yield return WaitUntilActive(g);
 
+            // motor sınaması: kararı test verir (beyin kapalı); beynin kararları GolemBrainTests'te
+            GolemDqnBrain brain = g.GetComponent<GolemDqnBrain>();
+            brain.enabled = false;
             float end = Time.time + 8f;
             while (g.SlamHits == 0 && Time.time < end)
+            {
+                Vector3 to = player.transform.position - g.transform.position;
+                to.y = 0f;
+                float min, max;
+                g.AttackRange(0, out min, out max);
+                g.Move(to.magnitude > max * 0.6f ? brain.ApproachWay(player.transform.position) : Vector3.zero);
+                g.Face(to);
+                if (to.magnitude <= max * 0.6f && Vector3.Angle(g.transform.forward, to) < 20f)
+                    g.TryAttack(0);
                 yield return null;
+            }
             Assert.Greater(g.SlamHits, 0, "Golem 8 saniyede oyuncuya ulaşıp vuramadı.");
             Assert.Less(hp.Health.Current, hp.Health.Max);
         }
@@ -69,7 +82,7 @@ namespace Echoborne.Tests
             Damageable hp = player.Health;
             Golem g = spawner.SpawnAt(player.transform.position + new Vector3(0f, 0f, 8f));
             yield return WaitUntilActive(g);
-            g.GetComponent<GolemChaseBrain>().enabled = false;
+            g.GetComponent<GolemDqnBrain>().enabled = false;
             g.Move(Vector3.zero);
             g.Face(Vector3.zero);
 

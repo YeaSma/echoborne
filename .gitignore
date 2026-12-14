@@ -63,3 +63,6 @@ credentials.*
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Unity Test Runner geçici sahnesi
+/Assets/InitTestScene*.unity*

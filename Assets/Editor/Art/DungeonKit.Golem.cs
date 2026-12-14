@@ -141,7 +141,7 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(golem, "armLeft", arms[0]);
             ArenaSceneBuilder.SetField(golem, "armRight", arms[1]);
             ArenaSceneBuilder.SetField(golem, "slamMark", SlamMark(root, "Golem", golem.SlamRadius));
-            root.AddComponent<GolemChaseBrain>();
+            root.AddComponent<GolemDqnBrain>();
 
             Directory.CreateDirectory(Path.GetDirectoryName(GolemPrefabPath));
             GameObject asset = PrefabUtility.SaveAsPrefabAsset(root, GolemPrefabPath);

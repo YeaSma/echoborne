@@ -108,10 +108,22 @@ namespace Echoborne.Tests
             foreach (GolemAttack a in g.GetComponents<GolemAttack>())
                 a.enabled = false; // yalnız yere vurma: uzaktan top atıp yürümeden vurmuş sayılmasın
             yield return WaitUntilActive(g, 4f);
+            // motor sınaması: "yaklaş" yürüyüşü engeli dolaşıyor mu; kararı test verir (beyin kapalı)
+            GolemDqnBrain brain = g.GetComponent<GolemDqnBrain>();
+            brain.enabled = false;
             float end = Time.time + 16f;
             while (g.SlamHits == 0 && Time.time < end)
             {
                 player.Health.ResetHealth();
+                Vector3 to = player.transform.position - g.transform.position;
+                to.y = 0f;
+                float min, max;
+                g.AttackRange(0, out min, out max);
+                bool near = to.magnitude <= max * 0.6f;
+                g.Move(near ? Vector3.zero : brain.ApproachWay(player.transform.position));
+                g.Face(to);
+                if (near && Vector3.Angle(g.transform.forward, to) < 20f)
+                    g.TryAttack(0);
                 yield return null;
             }
             Assert.Greater(g.SlamHits, 0, "B 16 saniyede oyuncuya ulaşamadı; kaldığı yer " + g.transform.position);

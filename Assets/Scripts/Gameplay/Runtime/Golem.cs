@@ -19,7 +19,7 @@ namespace Echoborne.Gameplay
     // Taşlardan oluşan küçük düşman. Doğuşu ve ölümü kendi animasyonudur:
     //  - Uyarı: çevreye saçılmış taşlar titrer, koru yanmaya başlar, çekirdek yerden yükselir (yerde halka yok).
     //  - Toplanma: taşlar dağılmanın tersi bir hareketle kalkıp yuvalarına oturur; bu sürede hasar almaz.
-    //  - Savaş: kararları bir beyinden alır (Move, Face, TryAttack). Şimdilik GolemChaseBrain; ileride DQN.
+    //  - Savaş: kararları bir beyinden alır (Move, Face, TryAttack). GolemDqnBrain: kararların hepsini ortak DQN ağı verir.
     //    Saldırı yuvaları: 0 yere vurma (burada; boss'ta peş peşe üç vuruş), sonrakiler gövdedeki GolemAttack bileşenleri.
     //  - Ölüm: taşlar dağılır, sekip durur, yere gömülür; golem silinir.
     [RequireComponent(typeof(CharacterController))]
@@ -317,6 +317,15 @@ namespace Echoborne.Gameplay
             SlamStep step = steps[CanChain ? slamIndex + 1 : 0];
             min = slot == 0 ? Mathf.Max(0f, step.Offset - step.Radius) : attacks[slot - 1].HitMin;
             max = slot == 0 ? step.Offset + step.Radius : attacks[slot - 1].HitMax;
+        }
+
+        // Sıradaki yere vurmanın çemberi: golemin önüne kayma (m) ve yarıçap. Golem vururken dönmediği için menzil payı
+        // golemin merkezinden değil bu çemberin merkezinden ölçülür (yanında duran oyuncu "menzilde" görünmesin).
+        public void SlamReach(out float offset, out float radius)
+        {
+            SlamStep step = steps[CanChain ? slamIndex + 1 : 0];
+            offset = step.Offset;
+            radius = step.Radius;
         }
 
         // geçici beynin saldırıya kalktığı uzaklık; hasar alanından dardır (AttackRange'e bakın)

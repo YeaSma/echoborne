@@ -31,7 +31,7 @@ namespace Echoborne.Tests
             }
             else
                 golem = spawner.SpawnAt(new Vector3(0f, 0f, 1f));
-            golem.GetComponent<GolemChaseBrain>().enabled = false;
+            golem.GetComponent<GolemDqnBrain>().enabled = false;
             float end = Time.time + 7f;
             while (!golem.IsActive && Time.time < end)
                 yield return null;
