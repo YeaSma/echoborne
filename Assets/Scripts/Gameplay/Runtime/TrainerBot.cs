@@ -146,13 +146,15 @@ namespace Echoborne.Gameplay
         private Golem dodgeFrom;
         private float dodgeAt;
 
+        // yalnız savaştaki golemler: Arena'daki talim mankenleri de düşman takımında, bot onlara gidiyordu
         private Damageable Nearest()
         {
             Damageable best = null;
             float bestD = float.MaxValue;
             foreach (Damageable d in Damageable.All)
             {
-                if (d.IsDead || d.Team == Team.Player)
+                Golem g;
+                if (d.IsDead || d.Team == Team.Player || !d.TryGetComponent(out g) || !g.IsActive)
                     continue;
                 float dd = (d.transform.position - transform.position).sqrMagnitude;
                 if (dd < bestD) { bestD = dd; best = d; }
