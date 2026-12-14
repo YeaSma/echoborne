@@ -22,6 +22,20 @@ namespace Echoborne.Gameplay
         {
             for (int i = 0; i < weapons.Count; i++)
                 weapons[i].SetEquipped(i == currentIndex);
+            // yay bir kez alındıysa sonraki odalara da gelir, elde kalan silah da aynı kalır
+            if (RunProgress.Current.HasBow && TakeBow() && RunProgress.Current.BowInHand)
+                Switch();
+        }
+
+        // Oyuncuda kapalı duran yayı ikinci yuvaya takar; elde kılıç kalır
+        public bool TakeBow()
+        {
+            BowWeapon bow = GetComponentInChildren<BowWeapon>(true);
+            if (bow == null || weapons.Contains(bow))
+                return false;
+            bow.gameObject.SetActive(true);
+            Equip(bow);
+            return true;
         }
 
         // boss'tan düşen silah alınınca: boş yuva varsa oraya, yoksa elindekinin yerine
@@ -52,6 +66,7 @@ namespace Echoborne.Gameplay
             weapons[currentIndex].SetEquipped(false);
             currentIndex = (currentIndex + 1) % weapons.Count;
             weapons[currentIndex].SetEquipped(true);
+            RunProgress.Current.BowInHand = Current is BowWeapon;
             return true;
         }
 

@@ -1,9 +1,10 @@
+using System;
 using UnityEngine;
 
 namespace Echoborne.Gameplay
 {
     // Oda 1'in çıkışı (Emre, 2026-12-14): son dalga ölünce sandık parlar; oyuncu sandıktan anahtarı alır, sağ duvardaki
-    // demir parmaklığı açar ve merdivenden Oda 2'ye iner. Sıra RoomExitFlow'da.
+    // demir parmaklığı açar ve merdivenden Oda 2'ye iner. Sıra RoomExitFlow'da. Ruh yayı da bu sandıktan, yalnız ilk seferde.
     public class RoomExit : MonoBehaviour
     {
         [SerializeField] private GolemSpawner spawner;
@@ -13,6 +14,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private Transform chest;
         [SerializeField] private Transform lid;           // menteşesi arkada, x ekseninde açılır
         [SerializeField] private Transform key;
+        [SerializeField] private Transform bow;           // oyuncuda yay yoksa anahtarla birlikte çıkar
         [SerializeField] private Light chestLight;
         [Header("Kapı")]
         [SerializeField] private Transform gate;          // açılınca eşiğe gömülür
@@ -22,18 +24,21 @@ namespace Echoborne.Gameplay
         [SerializeField] private string nextScene = "Oda2";
 
         private const float LidTime = 0.6f, LidAngle = 105f, KeyRise = 1.1f, KeyFly = 0.4f, GateTime = 1.7f, GateYaw = 38f;
+        private const float BowDelay = 0.45f, BowSide = 0.42f;
 
         private readonly RoomExitFlow flow = new RoomExitFlow();
         private AwakeningCounter kills;
         private PlayerController player;
         private CameraRig rig;
-        private Vector3 gateClosed, keyRest;
+        private Vector3 gateClosed, keyRest, bowRest;
+        private bool bowInside;
         private float chestAt, gateAt, lightFull;
 
         public ExitState State { get { return flow.State; } }
         public bool Blocked { get { return blocker.enabled; } }
         public Vector3 ChestSpot { get { return chest.position; } }
         public Vector3 GateSpot { get { return gateClosed; } }
+        public event Action BowTaken;                     // yay oyuncunun eline vardı
 
         private void Awake()
         {
@@ -41,6 +46,8 @@ namespace Echoborne.Gameplay
             gateClosed = gate.position;
             keyRest = key.localPosition;
             key.gameObject.SetActive(false);
+            bowRest = bow.localPosition;
+            bow.gameObject.SetActive(false);
             lightFull = chestLight.intensity;
             chestLight.intensity = 0f;
         }
@@ -76,6 +83,7 @@ namespace Echoborne.Gameplay
                     if (atChest && player.InteractPressed && flow.TakeKey())
                     {
                         chestAt = Time.time;
+                        bowInside = !RunProgress.Current.HasBow;
                         GameSound.Play(Sfx.Sandik, chest.position);
                     }
                     break;
@@ -118,18 +126,31 @@ namespace Echoborne.Gameplay
                 return;
             float t = Time.time - chestAt;
             lid.localRotation = Quaternion.Euler(LidAngle * Mathf.SmoothStep(0f, 1f, t / LidTime), 0f, 0f);
-            // anahtar sandıktan yükselir, sonra oyuncuya uçar
+            GiveOut(key, bowInside ? keyRest + Vector3.left * BowSide : keyRest, 1.2f, t, 220f);
+            if (bowInside && GiveOut(bow, bowRest + Vector3.right * BowSide, 1.25f, t - BowDelay, 55f))
+            {
+                bowInside = false;
+                RunProgress.Current.HasBow = true;
+                player.Weapons.TakeBow();
+                BowTaken?.Invoke();
+            }
+        }
+
+        // sandıktan çıkan eşya yükselir, sonra oyuncuya uçar; vardıysa true
+        private bool GiveOut(Transform item, Vector3 rest, float height, float t, float spin)
+        {
             float rise = Mathf.SmoothStep(0f, 1f, (t - LidTime * 0.5f) / (KeyRise - LidTime * 0.5f)), fly = (t - KeyRise) / KeyFly;
             bool show = t > LidTime * 0.5f && fly < 1f;
-            if (key.gameObject.activeSelf != show)
-                key.gameObject.SetActive(show);
+            if (item.gameObject.activeSelf != show)
+                item.gameObject.SetActive(show);
             if (!show)
-                return;
-            Vector3 up = chest.TransformPoint(keyRest + Vector3.up * (1.2f * rise));
+                return fly >= 1f;
+            Vector3 up = chest.TransformPoint(rest + Vector3.up * (height * rise));
             float f = Mathf.Clamp01(fly);
-            key.position = Vector3.Lerp(up, player.transform.position + Vector3.up * 1.1f, f * f);
-            key.rotation = Quaternion.Euler(0f, t * 220f, 0f);
-            key.localScale = Vector3.one * (1f - 0.7f * f * f);
+            item.position = Vector3.Lerp(up, player.transform.position + Vector3.up * 1.1f, f * f);
+            item.rotation = Quaternion.Euler(0f, (t - KeyRise) * spin, 0f);   // en yukarıdayken yüzü kameraya dönük
+            item.localScale = Vector3.one * (Mathf.Lerp(0.4f, 1f, rise * 2f) * (1f - 0.7f * f * f));
+            return false;
         }
 
         private void ShowGate()

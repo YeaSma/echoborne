@@ -9,6 +9,7 @@ namespace Echoborne.Gameplay
         public static void Restart() { Current = new RunProgress(); }
 
         public bool HasBow { get; set; }              // sandıktan bir kez alınır, ölünce kaybolmaz
+        public bool BowInHand { get; set; }           // oda değişince elde kalan silah
         public bool IntroSeen { get; set; }           // açılış yazısı ve ilk öğretici
         public bool BowLessonSeen { get; set; }
         public int Deaths { get; private set; }

@@ -55,6 +55,7 @@ namespace Echoborne.EditorTools
             RoomExit exit = root.AddComponent<RoomExit>();
             SetAll(exit, ("chest", chest.transform), ("lid", lid), ("key", key), ("chestLight", glow), ("gate", gate.transform),
                 ("blocker", root.transform.Find("Carpisma/Kapi").GetComponent<BoxCollider>()), ("leaveX", half + SillDepth + StepRun * 4f));
+            ChestBow(exit);
         }
 
         // ---------------- odada yer açma ----------------

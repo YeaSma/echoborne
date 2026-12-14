@@ -4,7 +4,7 @@ namespace Echoborne.Gameplay
 {
     // Oyuncunun görünen gövdesi: PlayerController'ın ve silahın yaptığını klibe çevirir, oyuna geri hiçbir şey yazmaz.
     //  - Bacaklar yürüme yönüne döner, bel geri burkulup nişana bakar.
-    //  - Savuruş dururken bütün gövdeyle, yürürken yalnız belden yukarısıyla ("...Ust" klipleri) oynar.
+    //  - Savuruş ve yay atışı dururken bütün gövdeyle, yürürken yalnız belden yukarısıyla ("...Ust" klipleri) oynar.
     //  - Atılma yuvarlanmadır; görüntüsü atılmadan biraz uzun sürer.
     [DefaultExecutionOrder(50)]   // PlayerController o karenin hızını yazdıktan sonra
     public class PlayerBody : MonoBehaviour
@@ -28,6 +28,10 @@ namespace Echoborne.Gameplay
         [SerializeField] private float spinTime = 0.3f;      // dönen kesik: gövde bir tur döner
         [SerializeField] private float spinClipTime = 0.48f; // Kesik2'de kolun yana açık olduğu an
 
+        [Header("Yay atışı")]
+        [SerializeField] private BowView bow;
+        [SerializeField] private SwingTiming shot;           // Strike, BowWeapon'ın germe süresiyle aynı
+
         [Header("Öbür hareketler (sn)")]
         [SerializeField] private float rollTime = 0.42f;
         [SerializeField] private float hitTime = 0.3f;
@@ -37,18 +41,22 @@ namespace Echoborne.Gameplay
         private string baseClip;
         private float yaw, yawVelocity, twist;
         private bool backward, wasDashing, wasDead;
-        private int swing = -1;          // sürmekte olan savuruş; yoksa -1
+        private int swing = -1;          // sürmekte olan savuruş; kılıçtan sonraki sıra yay atışıdır, yoksa -1
         private bool spinning;
         private float swingAt, rollAt = -1f, hitAt = -1f, deadAt;
         private float rollYaw;
         private float lastStep;          // yürüyüş klibinin geçen karedeki evresi (0..1)
+        private BowWeapon shooter;
 
         public string BaseClip { get { return baseClip; } }
         public int Swing { get { return swing; } }
         public bool Rolling { get { return rollAt >= 0f; } }
 
-        private static string Full(int step) { return "Kesik" + (step + 1); }
-        private static string Upper(int step) { return "Kesik" + (step + 1) + "Ust"; }
+        public bool Shooting { get { return swing == swings.Length; } }
+
+        private string Full(int step) { return step == swings.Length ? "YayAt" : "Kesik" + (step + 1); }
+        private string Upper(int step) { return Full(step) + "Ust"; }
+        private SwingTiming Timing(int step) { return step == swings.Length ? shot : swings[step]; }
 
         private void Awake()
         {
@@ -61,7 +69,7 @@ namespace Echoborne.Gameplay
             Manual("Yuvarlan", 0);
             Manual("Olum", 0);
             Manual("DarbeUst", UpperLayer);
-            for (int i = 0; i < swings.Length; i++)
+            for (int i = 0; i <= swings.Length; i++)
             {
                 Manual(Full(i), 0);
                 Manual(Upper(i), UpperLayer);
@@ -95,15 +103,18 @@ namespace Echoborne.Gameplay
         private void OnWeaponUsed(WeaponBase weapon, bool skill)
         {
             SwordWeapon sword = weapon as SwordWeapon;
-            if (sword == null || swings.Length == 0)
+            shooter = weapon as BowWeapon;
+            if (swings.Length == 0 || (sword == null && shooter == null))
                 return;
             StopUpper(0.04f);
-            spinning = skill;
-            swing = skill ? Mathf.Min(1, swings.Length - 1) : Mathf.Clamp(sword.LastComboStep, 0, swings.Length - 1);
+            spinning = skill && sword != null;
+            swing = shooter != null ? swings.Length : skill ? Mathf.Min(1, swings.Length - 1) : Mathf.Clamp(sword.LastComboStep, 0, swings.Length - 1);
             swingAt = Time.time;
             rollAt = -1f;
             hitAt = -1f;
             trail.Clear();
+            if (sword == null)
+                return;   // okun sesi çıkınca, yaydan
             GameSound.Play(skill ? Sfx.Don : swing == 0 ? Sfx.Savur1 : swing == 1 ? Sfx.Savur2 : Sfx.Savur3, transform.position);
             if (sword.LastHitCount > 0)
                 GameSound.Play(Sfx.Isabet, transform.position + transform.forward);
@@ -126,7 +137,7 @@ namespace Echoborne.Gameplay
 
         private void StopUpper(float fade)
         {
-            for (int i = 0; i < swings.Length; i++)
+            for (int i = 0; i <= swings.Length; i++)
                 if (anim.IsPlaying(Upper(i)))
                     anim.Blend(Upper(i), 0f, fade);
             if (anim.IsPlaying("DarbeUst"))
@@ -151,6 +162,7 @@ namespace Echoborne.Gameplay
             if (dead)
             {
                 trail.Emitting = false;
+                bow.Drawn = false;
                 twist = 0f;
                 Base("Olum", 0.12f);
                 anim["Olum"].time = anim["Olum"].length * Mathf.Clamp01((now - deadAt) / deathTime);
@@ -176,7 +188,7 @@ namespace Echoborne.Gameplay
             if (rollAt >= 0f && now - rollAt >= rollTime)
                 rollAt = -1f;
 
-            float length = spinning ? spinTime : swing >= 0 ? swings[swing].Duration : 0f;
+            float length = spinning ? spinTime : swing >= 0 ? Timing(swing).Duration : 0f;
             if (swing >= 0 && now - swingAt >= length)
             {
                 swing = -1;
@@ -184,7 +196,8 @@ namespace Echoborne.Gameplay
             }
             // ilk anlar duruştan savuruşa geçiş: orada iz çıkarsa kılıcın gitmediği bir yay çizilir
             float since = now - swingAt;
-            trail.Emitting = swing >= 0 && since > 0.03f && since < (spinning ? spinTime : swings[swing].Strike + 0.02f);
+            trail.Emitting = swing >= 0 && !Shooting && since > 0.03f && since < (spinning ? spinTime : swings[swing].Strike + 0.02f);
+            bow.Drawn = Shooting && shooter.Drawing;
 
             if (rollAt >= 0f)
             {
@@ -259,7 +272,7 @@ namespace Echoborne.Gameplay
 
             // klip zamanı geçiş başladıktan sonra verilir: yeni başlayan klip başa sarar
             if (swing >= 0)
-                anim[Full(swing)].time = anim[Upper(swing)].time = swings[swing].ClipTime(now - swingAt);
+                anim[Full(swing)].time = anim[Upper(swing)].time = Timing(swing).ClipTime(now - swingAt);
         }
 
         // Animation kareyi yazdıktan sonra: bel, bacakların döndüğü kadar geri burkulur

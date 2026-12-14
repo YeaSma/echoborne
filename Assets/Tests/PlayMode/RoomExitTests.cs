@@ -20,6 +20,7 @@ namespace Echoborne.Tests
         {
             while (SceneTravel.Busy)
                 yield return null;
+            RunProgress.Restart();
             yield return SceneManager.LoadSceneAsync("Arena", LoadSceneMode.Single);
             yield return null;
             player = Object.FindAnyObjectByType<PlayerController>();
@@ -125,6 +126,32 @@ namespace Echoborne.Tests
             }
         }
 
+        // ilk açılışta yay da çıkar, oyuncuya varınca ikinci yuvaya takılır; yayı olana yalnız anahtar
+        [UnityTest, Timeout(120000)]
+        public IEnumerator Sandiktan_yay_bir_kez_cikar([Values(false, true)] bool hadBow)
+        {
+            RunProgress.Current.HasBow = hadBow;
+            int taken = 0;
+            exit.BowTaken += () => taken++;
+            yield return KillAll();
+            Teleport(exit.ChestSpot + Vector3.back * 1.5f);
+            yield return Interact();
+            Assert.AreEqual(0, taken, "Yay sandık açılmadan verildi.");
+            bool seen = false;
+            float end = Time.time + 3f;
+            while (Time.time < end)
+            {
+                Transform bow = exit.transform.Find("Anahtar Sandigi/Yay");
+                seen |= bow.gameObject.activeSelf;
+                yield return null;
+            }
+            Assert.AreEqual(!hadBow, seen, "Yayın sandıktan çıkışı.");
+            Assert.AreEqual(hadBow ? 0 : 1, taken);
+            Assert.AreEqual(hadBow ? 1 : 2, player.Weapons.Count);
+            Assert.IsInstanceOf<SwordWeapon>(player.Weapons.Current, "Yay alınınca elde kılıç kalmalı.");
+            Assert.IsTrue(RunProgress.Current.HasBow);
+        }
+
         // Beklenen: ölen oyuncu meydana atılır. Meydan yapılana kadar Oda 1'e döner (Emre, 2026-12-14); meydan gelince bu test değişir.
         [UnityTest, Timeout(60000)]
         public IEnumerator Olen_oyuncu_ilk_odaya_doner()
@@ -147,6 +174,10 @@ namespace Echoborne.Tests
         }
 
         [TearDown]
-        public void ResetTime() { Time.timeScale = 1f; }
+        public void ResetTime()
+        {
+            Time.timeScale = 1f;
+            RunProgress.Restart();
+        }
     }
 }

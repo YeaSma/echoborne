@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 namespace Echoborne.EditorTools
 {
     // Oyuncunun gövdesi ve yadigâr kılıç (Meshy). Oyuncu.glb, araclar/birlestir.py ile tek iskelet + bütün klipler olarak
-    // üretilir; sağ eldeki KilicYuva düğümü kılıcın yerini, yönünü ve boyunu taşır.
+    // üretilir; sağ eldeki KilicYuva ve sol eldeki YayYuva düğümleri silahların yerini, yönünü ve boyunu taşır.
     public static partial class DungeonKit
     {
         public const string PlayerBodyPrefabPath = "Assets/Prefabs/OyuncuGovde.prefab";
@@ -26,6 +26,9 @@ namespace Echoborne.EditorTools
             new SwingTiming { ClipStart = 0.30f, ClipStrikeEnd = 0.56f, ClipEnd = 0.76f, Strike = 0.13f, Recover = 0.27f },
             new SwingTiming { ClipStart = 0.17f, ClipStrikeEnd = 0.46f, ClipEnd = 0.80f, Strike = 0.15f, Recover = 0.40f },
         };
+
+        // germe hızlı oynar, ok klibin 0,48'inde çıkar; süre iki atış arasına sığar
+        private static readonly SwingTiming BowShot = new SwingTiming { ClipStart = 0.12f, ClipStrikeEnd = 0.48f, ClipEnd = 0.95f, Strike = 0.12f, Recover = 0.33f };
 
         public static GameObject BuildPlayerBodyPrefab()
         {
@@ -59,15 +62,8 @@ namespace Echoborne.EditorTools
             Transform[] bones = body.GetComponentsInChildren<Transform>(true);
             Func<string, Transform> bone = name => bones.First(t => t.name == name || t.name.EndsWith(":" + name) || t.name.EndsWith("_" + name));
 
-            Transform socket = bone("KilicYuva");
-            GameObject sword = (GameObject)PrefabUtility.InstantiatePrefab(Load(SwordModel), socket);
-            sword.name = "Kilic";
-            sword.transform.localPosition = Vector3.zero;
-            sword.transform.localRotation = Quaternion.identity;
-            sword.transform.localScale = Vector3.one;
-            Material steel = SpiritMat("YadigarKilic", SwordModel, 0.45f, 0.35f, 2f);
-            foreach (Renderer r in sword.GetComponentsInChildren<Renderer>())
-                r.sharedMaterial = steel;
+            GameObject sword = InHand(bone("KilicYuva"), "Kilic", SwordModel, SpiritMat("YadigarKilic", SwordModel, 0.45f, 0.35f, 2f));
+            GameObject bow = InHand(bone("YayYuva"), "Yay", BowModel, SpiritMat("RuhYayi", BowModel, 0.35f, 0.1f, 2.4f));
 
             Animation anim = body.GetComponentInChildren<Animation>();
             if (anim == null)
@@ -79,17 +75,12 @@ namespace Echoborne.EditorTools
             SerializedObject so = new SerializedObject(view);
             so.FindProperty("anim").objectReferenceValue = anim;
             so.FindProperty("trail").objectReferenceValue = Trail(root, sword);
+            so.FindProperty("bow").objectReferenceValue = Strung(bow, bone("RightHandMiddle1"));
             SerializedProperty swings = so.FindProperty("swings");
             swings.arraySize = PlayerSwings.Length;
             for (int i = 0; i < PlayerSwings.Length; i++)
-            {
-                SerializedProperty p = swings.GetArrayElementAtIndex(i);
-                p.FindPropertyRelative("ClipStart").floatValue = PlayerSwings[i].ClipStart;
-                p.FindPropertyRelative("ClipStrikeEnd").floatValue = PlayerSwings[i].ClipStrikeEnd;
-                p.FindPropertyRelative("ClipEnd").floatValue = PlayerSwings[i].ClipEnd;
-                p.FindPropertyRelative("Strike").floatValue = PlayerSwings[i].Strike;
-                p.FindPropertyRelative("Recover").floatValue = PlayerSwings[i].Recover;
-            }
+                Write(swings.GetArrayElementAtIndex(i), PlayerSwings[i]);
+            Write(so.FindProperty("shot"), BowShot);
             so.ApplyModifiedPropertiesWithoutUndo();
             ArenaSceneBuilder.SetField(view, "spine", new[] { bone("Spine"), bone("Spine1"), bone("Spine2") });
 
@@ -100,7 +91,28 @@ namespace Echoborne.EditorTools
             return asset;
         }
 
-        // sahnedeki oyuncuya gövdeyi giydirir, kılıcın görüntüsünü eldeki modele bağlar; eskisi varsa kaldırır
+        private static void Write(SerializedProperty p, SwingTiming t)
+        {
+            p.FindPropertyRelative("ClipStart").floatValue = t.ClipStart;
+            p.FindPropertyRelative("ClipStrikeEnd").floatValue = t.ClipStrikeEnd;
+            p.FindPropertyRelative("ClipEnd").floatValue = t.ClipEnd;
+            p.FindPropertyRelative("Strike").floatValue = t.Strike;
+            p.FindPropertyRelative("Recover").floatValue = t.Recover;
+        }
+
+        private static GameObject InHand(Transform socket, string name, string path, Material mat)
+        {
+            GameObject weapon = (GameObject)PrefabUtility.InstantiatePrefab(Load(path), socket);
+            weapon.name = name;
+            weapon.transform.localPosition = Vector3.zero;
+            weapon.transform.localRotation = Quaternion.identity;
+            weapon.transform.localScale = Vector3.one;
+            foreach (Renderer r in weapon.GetComponentsInChildren<Renderer>())
+                r.sharedMaterial = mat;
+            return weapon;
+        }
+
+        // sahnedeki oyuncuya gövdeyi giydirir, silahların görüntüsünü eldeki modellere bağlar; eskisi varsa kaldırır
         public static void DressPlayer(GameObject player)
         {
             SwordWeapon sword = player.GetComponentInChildren<SwordWeapon>(true);
@@ -119,6 +131,7 @@ namespace Echoborne.EditorTools
 
             Transform model = view.GetComponentsInChildren<Transform>(true).First(t => t.name == "Kilic");
             ArenaSceneBuilder.SetField(sword, "visual", model.gameObject);
+            ReadyBow(player, view);
             Damageable dmg = player.GetComponent<Damageable>();
             ArenaSceneBuilder.SetField(dmg, "flashRenderers", new Renderer[] { view.GetComponentInChildren<SkinnedMeshRenderer>() });
             ArenaSceneBuilder.SetField(dmg, "flashColor", new Color(3.2f, 1.3f, 1.1f));   // dokulu yüzeyde beyaz görünmez

@@ -107,15 +107,19 @@ namespace Echoborne.EditorTools
             return player;
         }
 
-        // Yalnız oyuncunun görünüşü: kayıtlı iki sahnede gövdeyi ve kılıcı yeniler, gerisine dokunmaz
+        // Yalnız oyuncunun görünüşü ve silahları: kayıtlı iki sahnede gövdeyi, kılıcı, yayı ve sandıktaki yayı yeniler, gerisine dokunmaz
         [MenuItem("Echoborne/Oyuncu modelini kur")]
         public static void BuildPlayerModelOnly()
         {
+            DungeonKit.BuildArrowPrefab();
             DungeonKit.BuildPlayerBodyPrefab();
             foreach (string path in new[] { ScenePath, Oda2SceneBuilder.ScenePath })
             {
                 Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
                 DungeonKit.DressPlayer(UnityEngine.Object.FindAnyObjectByType<PlayerController>().gameObject);
+                RoomExit exit = UnityEngine.Object.FindAnyObjectByType<RoomExit>();
+                if (exit != null)
+                    DungeonKit.ChestBow(exit);
                 EditorSceneManager.MarkSceneDirty(scene);
                 EditorSceneManager.SaveScene(scene);
             }
