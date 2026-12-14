@@ -230,6 +230,14 @@ namespace Echoborne.Tests
             Assert.IsTrue(golem.TryAttack(1));
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(x + 2.5f, VisibleMarks()[0].position.x, 0.2f);
+            while (golem.IsAttacking)
+                yield return null;
+
+            // kaydırma o atışla biter, sonraki doğrudan oyuncuya nişanlanır
+            yield return new WaitForSeconds(5.5f);
+            Assert.IsTrue(golem.TryAttack(1));
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(player.transform.position.x, VisibleMarks()[0].position.x, 0.2f);
         }
 
         [UnityTest]

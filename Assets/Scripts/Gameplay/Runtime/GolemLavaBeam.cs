@@ -33,7 +33,10 @@ namespace Echoborne.Gameplay
                 golem.LookAt(stream.Front);
             }
             EyeGlow.Show(glow, eye, t < pouring ? Mathf.Clamp01(t / charge) : 1f - (t - pouring) / 0.2f);
-            return t < pouring + recover;
+            if (t < pouring + recover)
+                return true;
+            golem.Lead(Vector3.zero);   // eski kaydırma sonraki atışa kalmasın
+            return false;
         }
 
         internal override void Cancel()
