@@ -14,14 +14,15 @@ namespace Echoborne.AI
     }
 
     // Yürümeye yön veren potansiyel tabanlı şekillendirme (Ng ve ark. 1999; Lab'daki rakip ajanla aynı yöntem; Emre, 2026-12-14: "başla").
-    // Φ(s) = −k × (hazır saldırıların menziline en kısa uzaklık). Geçiş ödülüne γΦ(s') − Φ(s) eklenir: en iyi politikayı
-    // değiştirmez, yalnız "hazır saldırının menziline gir" yönünü erken öğretir. Bota karşı "bekle, oyuncu gelir" alışkanlığı
-    // insan oyuncuda golemi uzakta bırakıyordu.
+    // Φ(s) = −k × (saldırılardan birinin menziline en kısa uzaklık). Geçiş ödülüne γΦ(s') − Φ(s) eklenir: en iyi politikayı
+    // değiştirmez, yalnız "menzile gir" yönünü erken öğretir. Bota karşı "bekle, oyuncu gelir" alışkanlığı insan oyuncuda
+    // golemi uzakta bırakıyordu.
+    // Bekleme süresine bakmaz: ilk sürüm yalnız hazır saldırıları sayıyordu; uzaktan boşa vurmak saldırıyı beklemeye sokup
+    // Φ'yi sıfıra çekiyor, anında artı ödül veriyordu ve A uzaktan boş vurmayı öğrendi (isabet %55 → %16).
     public static class GolemShaping
     {
         public const float PerMetre = 0.1f;
         public const float Cap = 15f;
-        public const float ReadyBelow = 0.02f;   // bekleme süresi bunun altındaysa saldırı hazır sayılır
 
         public static float Potential(in GolemSenses s)
         {
@@ -29,10 +30,7 @@ namespace Echoborne.AI
             float best = float.MaxValue;
             for (int k = 0; k < s.SlotsUsed && k < GolemLayout.SlotCount; k++)
             {
-                if (s.SlotMin == null || s.SlotMax == null || s.SlotCooldown == null || float.IsNaN(s.SlotMin[k]))
-                    continue;
-                bool ready = s.SlotCooldown[k] <= ReadyBelow || (k == 0 && s.CanChain);
-                if (!ready)
+                if (s.SlotMin == null || s.SlotMax == null || float.IsNaN(s.SlotMin[k]))
                     continue;
                 best = Math.Min(best, GolemObservation.Outside(GolemObservation.SlotRange(s, k, d), s.SlotMin[k], s.SlotMax[k]));
             }

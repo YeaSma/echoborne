@@ -118,7 +118,8 @@ namespace Echoborne.AI.Tests
         {
             Assert.Equal(-0.2f, GolemShaping.Potential(Senses(6f)), 4);
             Assert.Equal(0f, GolemShaping.Potential(Senses(3f)), 4);            // menzilde
-            Assert.Equal(0f, GolemShaping.Potential(Senses(6f, cooldown0: 0.5f)), 4);   // hazır saldırı yok
+            // bekleme süresi potansiyeli değiştirmez: uzaktan boşa vurmak ödül getirmesin
+            Assert.Equal(-0.2f, GolemShaping.Potential(Senses(6f, cooldown0: 0.5f)), 4);
         }
 
         [Fact]
