@@ -29,6 +29,11 @@ namespace Echoborne.Gameplay
             timer = new Cooldown(cooldown);
         }
 
+        // Hasar alanının golemden uzaklığı, golem oyuncuya bakarken. Alanı çizen ölçülerden hesaplanır.
+        // Hedefe atılan mermiler oyuncunun olduğu yere düşer: onlarda 0…maxRange.
+        public virtual float HitMin { get { return 0f; } }
+        public virtual float HitMax { get { return maxRange; } }
+
         public bool Reaches(float distance) { return distance >= minRange && distance <= maxRange; }
 
         internal bool Ready { get { return enabled && timer.IsReady(Time.time); } }

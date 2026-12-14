@@ -36,6 +36,8 @@ namespace Echoborne.Gameplay
 
         public float PourTime { get { return pourTime; } }
         public float Radius { get { return radius; } }
+        public float HitMin { get { return near - radius; } }
+        public float HitMax { get { return far + radius; } }
         public float ChaseSpeed { get { return chaseSpeed; } }
         public Vector3 Aim { get; set; }              // kovaladığı nokta
         public Vector3 Front { get { return new Vector3(front.X, transform.position.y, front.Y); } } // lavın düştüğü yer

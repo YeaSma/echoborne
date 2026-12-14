@@ -15,6 +15,8 @@ namespace Echoborne.Gameplay
 
         public override bool Posing { get { return false; } }
         public LavaStream Stream { get { return stream; } }
+        public override float HitMin { get { return streamPrefab.HitMin; } }
+        public override float HitMax { get { return streamPrefab.HitMax; } }
 
         private Vector3 AimPoint { get { return TargetPoint() + golem.LeadCommand * leadDistance; } }
 

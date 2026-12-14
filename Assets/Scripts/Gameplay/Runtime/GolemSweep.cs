@@ -15,6 +15,8 @@ namespace Echoborne.Gameplay
 
         private bool struck;
 
+        public override float HitMax { get { return radius; } }
+
         protected override void OnBegin()
         {
             struck = false;

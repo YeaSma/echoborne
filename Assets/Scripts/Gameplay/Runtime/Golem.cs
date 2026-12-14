@@ -291,7 +291,14 @@ namespace Echoborne.Gameplay
             return slot == 0 ? slamTimer.Normalized(Time.time) : attacks[slot - 1].Cooldown01;
         }
 
-        // saldırının işe yaradığı uzaklık
+        // Yuvanın gerçek hasar alanı: golem oyuncuya bakarken en yakın ve en uzak isabet uzaklığı (m). Ağın gözlemine bu girer.
+        public void AttackRange(int slot, out float min, out float max)
+        {
+            min = slot == 0 ? Mathf.Max(0f, steps[0].Offset - steps[0].Radius) : attacks[slot - 1].HitMin;
+            max = slot == 0 ? steps[0].Offset + steps[0].Radius : attacks[slot - 1].HitMax;
+        }
+
+        // geçici beynin saldırıya kalktığı uzaklık; hasar alanından dardır (AttackRange'e bakın)
         public bool AttackReaches(int slot, float distance)
         {
             return slot == 0 ? distance <= slamRange * 0.95f : attacks[slot - 1].Reaches(distance);

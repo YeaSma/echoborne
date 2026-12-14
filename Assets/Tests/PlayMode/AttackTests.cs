@@ -110,6 +110,28 @@ namespace Echoborne.Tests
             Assert.GreaterOrEqual(Lost, 12f, "İşaretin ortasında duran oyuncu vurulmadı.");
         }
 
+        // ---------------- bildirilen menzil = gerçek hasar alanı (ağın gözlemi) ----------------
+
+        [UnityTest]
+        public IEnumerator Yakin_vurusun_bildirdigi_menzil_gercek_alani([Values("B0", "B1", "C0")] string which)
+        {
+            yield return Load(which[0] == 'C');
+            int slot = which[1] - '0';
+            float min, max;
+            golem.AttackRange(slot, out min, out max);
+            Assert.AreEqual(0f, min);
+            Teleport(Ahead(max + 0.2f));
+            Assert.IsTrue(golem.TryAttack(slot));
+            yield return UntilDone();
+            Assert.AreEqual(0f, Lost, "Bildirilen menzilin dışında vurdu.");
+            while (golem.AttackCooldown01(slot) > 0f)
+                yield return null;
+            Teleport(Ahead(max - 0.2f));
+            Assert.IsTrue(golem.TryAttack(slot));
+            yield return UntilDone();
+            Assert.Greater(Lost, 0f, "Bildirilen menzilin içinde vurmadı.");
+        }
+
         // ---------------- saldırı kaydı (beynin ödülü buna bağlanır) ----------------
 
         [UnityTest]
@@ -128,13 +150,14 @@ namespace Echoborne.Tests
             Assert.AreSame(golem, shower.By);
             LavaBall[] balls = Object.FindObjectsByType<LavaBall>(FindObjectsSortMode.None);
             Assert.IsTrue(balls.All(b => b.Cast == shower), "Mermi onu atan saldırıyı taşımıyor.");
-            Teleport(balls[0].transform.position);
-
-            if (dies) // toplar havadayken ölür: havadakiler yine düşer, isabet yine onun
+            if (dies) // toplar havadayken ölür: havadakiler yine düşer, isabet yine onun; atılmamışlar iptal olur
             {
                 yield return new WaitForSeconds(0.95f);
                 golem.Health.TakeDamage(99999f, Vector3.zero);
+                yield return null;
+                yield return null;
             }
+            Teleport(balls.First(b => b != null && !b.Landed).transform.position);
             float end = Time.time + 8f;
             while (!shower.Closed && Time.time < end)
             {
