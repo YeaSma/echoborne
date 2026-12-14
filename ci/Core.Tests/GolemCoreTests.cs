@@ -132,35 +132,61 @@ namespace Echoborne.Gameplay.Tests
         }
     }
 
-    public class SpawnScheduleTests
+    public class WaveScheduleTests
     {
-        [Fact]
-        public void Ilk_dogus_gecikmeden_sonra_sonra_aralikla()
+        private static bool Step(WaveSchedule s, float now, int alive)
         {
-            SpawnSchedule s = new SpawnSchedule(3, 4f, 2f, 0f);
-            Assert.False(s.Tick(1.9f, 0));
-            Assert.True(s.Tick(2f, 0));
-            Assert.False(s.Tick(5.9f, 1));
-            Assert.True(s.Tick(6f, 1));
+            if (!s.IsDue(now, alive)) return false;
+            s.Spawned(now);
+            return true;
         }
 
         [Fact]
-        public void Dolu_arenada_dogmaz_yer_acilinca_nefes_payi_bekler()
+        public void Dalga_aralikla_dogar_hepsi_olmeden_yenisi_gelmez()
         {
-            SpawnSchedule s = new SpawnSchedule(2, 4f, 0f, 0f);
-            Assert.True(s.Tick(0f, 0));
-            Assert.True(s.Tick(4f, 1));
-            Assert.False(s.Tick(20f, 2));   // dolu
-            Assert.False(s.Tick(21f, 1));   // biri 21. saniyede öldü: hemen değil
-            Assert.False(s.Tick(23.9f, 1));
-            Assert.True(s.Tick(24f, 1));    // dolu olduğu son andan (20) 4 sn sonra
+            WaveSchedule s = new WaveSchedule(new[] { 2, 1 }, 3, 1f, 4f, 2f, 0f);
+            Assert.False(Step(s, 1.9f, 0));
+            Assert.True(Step(s, 2f, 0));
+            Assert.False(Step(s, 2.9f, 1));
+            Assert.True(Step(s, 3f, 1));
+            Assert.False(Step(s, 30f, 2));      // dalga doldu
+            Assert.False(Step(s, 30f, 1));      // biri yaşıyor
+            Assert.Equal(0, s.Wave);
+            Assert.False(Step(s, 40f, 0));      // hepsi öldü: nefes başlar
+            Assert.Equal(1, s.Wave);
+            Assert.False(Step(s, 43.9f, 0));
+            Assert.True(Step(s, 44f, 0));
+            Assert.True(s.AllSpawned);
+            Assert.False(Step(s, 99f, 0));      // son dalgadan sonra doğmaz
+        }
+
+        [Fact]
+        public void Yer_yoksa_dalganin_kalani_bekler()
+        {
+            WaveSchedule s = new WaveSchedule(new[] { 4 }, 2, 1f, 4f, 0f, 0f);
+            Assert.True(Step(s, 0f, 0));
+            Assert.True(Step(s, 1f, 1));
+            Assert.False(Step(s, 20f, 2));      // dolu
+            Assert.False(Step(s, 20.9f, 1));    // biri öldü: hemen değil
+            Assert.True(Step(s, 21f, 1));
+        }
+
+        [Fact]
+        public void Dogamayan_golem_dalgadan_eksilmez()
+        {
+            WaveSchedule s = new WaveSchedule(new[] { 1 }, 2, 1f, 4f, 0f, 0f);
+            Assert.True(s.IsDue(0f, 0));        // yer bulunamadı, Spawned denmedi
+            Assert.True(s.IsDue(0.1f, 0));
+            Assert.False(s.AllSpawned);
         }
 
         [Fact]
         public void Gecersiz_ayarlar_reddedilir()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => new SpawnSchedule(0, 1f, 0f, 0f));
-            Assert.Throws<ArgumentOutOfRangeException>(() => new SpawnSchedule(1, -1f, 0f, 0f));
+            Assert.Throws<ArgumentException>(() => new WaveSchedule(new int[0], 1, 1f, 1f, 0f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WaveSchedule(new[] { 0 }, 1, 1f, 1f, 0f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WaveSchedule(new[] { 1 }, 0, 1f, 1f, 0f, 0f));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new WaveSchedule(new[] { 1 }, 1, -1f, 1f, 0f, 0f));
         }
     }
 

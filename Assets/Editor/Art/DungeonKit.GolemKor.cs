@@ -25,7 +25,7 @@ namespace Echoborne.EditorTools
         public float WalkGround;     // klip 1 hızında basılı ayağın geri gidişi (boy/sn); araclar/yuru_olc.py ölçer. 0: WalkSpeed kullanılır
         public float WalkSpeed = 1.5f;
         public float MoveSpeed = 2.4f;   // m/sn; klip hızı bundan hesaplanır
-        public float TurnSpeed = 220f;   // derece/sn
+        public float TurnSpeed = 220f;   // derece/sn; yakın vuruş sürerken dönmez (Emre: yoksa kaçılamaz)
         public float Glow = 2.2f;        // kor dokusunun ışıma çarpanı
         public float GatherTime = 1.5f;  // taşların toplanma süresi
         // vuruş klibi ve anları (sn, klip zamanı): kol tepede, el yere değer, kalkış; ardından oyundaki süreler
@@ -59,6 +59,7 @@ namespace Echoborne.EditorTools
         {
             Name = "GolemA", Model = "Assets/Art/Meshy/GolemA.glb", Height = 2.3f,
             CapsuleHeight = 2.07f, CapsuleRadius = 0.58f,
+            Health = 90f, TurnSpeed = 360f,
             WalkClip = "YuruHizli", WalkGround = 0.85f,
             SlamRange = 2.5f, SlamOffset = 1.2f, SlamRadius = 2.8f,
             CoreLight = new Vector3(0f, 0.68f, 0.5f),
@@ -68,7 +69,7 @@ namespace Echoborne.EditorTools
         {
             Name = "MobB", Model = "Assets/Art/Meshy/MobB.glb", Height = 2.9f,
             CapsuleHeight = 2.6f, CapsuleRadius = 0.75f,
-            Health = 70f, Damage = 18f,
+            Health = 200f, Damage = 18f, TurnSpeed = 300f,
             WalkClip = "YuruHizli", WalkGround = 0.91f,
             SlamRange = 3.9f, SlamOffset = 1.8f, SlamRadius = 3.55f,
             Attacks = MobBAttacks,
@@ -81,8 +82,8 @@ namespace Echoborne.EditorTools
         {
             Name = "BossC", Model = "Assets/Art/Meshy/BossC.glb", Height = 3.9f,
             CapsuleHeight = 3.5f, CapsuleRadius = 1f,
-            Health = 300f, Damage = 25f,
-            WalkClip = "YuruHizli", WalkGround = 0.882f, MoveSpeed = 2.3f, TurnSpeed = 130f, GatherTime = 3f,
+            Health = 1200f, Damage = 25f,
+            WalkClip = "YuruHizli", WalkGround = 0.882f, MoveSpeed = 2.3f, TurnSpeed = 220f, GatherTime = 3f,
             Glow = 1.35f, // yüzeyinin %17'si kor (A ve B %6): aynı çarpanda ikisini de bastırıyordu
             SlamClip = "VurTek", SlamImpact = 1.717f, SlamEnd = 2.75f,
             SlamWindup = 0.9f, SlamDrop = 0.16f, SlamRecover = 1.2f,

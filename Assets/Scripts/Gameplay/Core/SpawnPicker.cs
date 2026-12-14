@@ -87,35 +87,68 @@ namespace Echoborne.Gameplay
         }
     }
 
-    // Ne zaman yeni golem doğacak: en çok MaxAlive canlı; arenada yer açılınca (biri ölünce)
-    // yenisi hemen değil, Interval kadar nefes payından sonra gelir.
-    public class SpawnSchedule
+    // Golemler dalga dalga gelir. Dalganın golemleri Interval arayla doğar, aynı anda en çok MaxAlive canlıdır; yer
+    // açılınca dalganın kalanı gelir. Dalganın hepsi ölünce Pause kadar nefes, sonra yeni dalga. Son dalgadan sonra doğmaz.
+    public class WaveSchedule
     {
+        private readonly int[] waves;
+        private float nextAt;
+        private int spawned;                        // bu dalgada doğan
+
         public int MaxAlive { get; }
         public float Interval { get; }
-        private float nextAt;
+        public float Pause { get; }
+        public int Wave { get; private set; }       // süren dalga, 0'dan başlar
+        public bool AllSpawned { get { return Wave == waves.Length - 1 && spawned == waves[Wave]; } }
 
-        public SpawnSchedule(int maxAlive, float interval, float firstDelay, float now)
+        public static int Total(int[] waves)
         {
+            int n = 0;
+            foreach (int w in waves) n += w;
+            return n;
+        }
+
+        public WaveSchedule(int[] waves, int maxAlive, float interval, float pause, float firstDelay, float now)
+        {
+            if (waves == null || waves.Length == 0) throw new ArgumentException("En az bir dalga gerekir.", nameof(waves));
+            foreach (int w in waves)
+                if (w < 1) throw new ArgumentOutOfRangeException(nameof(waves));
             if (maxAlive < 1) throw new ArgumentOutOfRangeException(nameof(maxAlive));
             if (interval < 0f) throw new ArgumentOutOfRangeException(nameof(interval));
+            if (pause < 0f) throw new ArgumentOutOfRangeException(nameof(pause));
+            this.waves = waves;
             MaxAlive = maxAlive;
             Interval = interval;
+            Pause = pause;
             nextAt = now + Math.Max(0f, firstDelay);
         }
 
-        // doğma zamanı geldiyse true döner ve bir sonrakini kurar
-        public bool Tick(float now, int alive)
+        // doğma zamanı geldi mi; doğuran Spawned der
+        public bool IsDue(float now, int alive)
         {
+            if (AllSpawned)
+                return false;
+            if (spawned == waves[Wave])
+            {
+                if (alive > 0)
+                    return false;
+                Wave++;
+                spawned = 0;
+                nextAt = now + Pause;
+                return false;
+            }
             if (alive >= MaxAlive)
             {
                 nextAt = Math.Max(nextAt, now + Interval);
                 return false;
             }
-            if (now < nextAt)
-                return false;
+            return now >= nextAt;
+        }
+
+        public void Spawned(float now)
+        {
+            spawned++;
             nextAt = now + Interval;
-            return true;
         }
     }
 

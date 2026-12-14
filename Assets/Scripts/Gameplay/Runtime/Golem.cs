@@ -98,6 +98,7 @@ namespace Echoborne.Gameplay
         // savaş durumu
         private Vector3 moveCommand;
         private Vector3 faceCommand;
+        private Vector3 leadCommand;
         private float slamStartedAt = -1f;
         private bool slamHit;
         private SlamStep[] steps;     // ilk adım yukarıdaki alanlardan, sonrakiler followUps
@@ -106,6 +107,7 @@ namespace Echoborne.Gameplay
         private bool slamChains;
         private GolemAttack[] attacks;
         private GolemAttack current;
+        private int castCount;
         private Vector3 lookPoint;
         private bool looking;
         private float lookWeight;
@@ -124,6 +126,9 @@ namespace Echoborne.Gameplay
         public Damageable Health { get { return health; } }
         public int SlamHits { get; private set; }
         public int Hits { get; private set; }         // bütün saldırıların isabeti
+        public AttackCast LastCast { get; private set; }              // son başlayan saldırının kaydı
+        public event System.Action<AttackCast, float> AttackLanded;   // isabet ve verdiği hasar; golem öldükten sonra da gelebilir
+        public event System.Action<AttackCast> AttackClosed;          // hareketi bitti, son mermisi de düştü
 
         private void Awake()
         {
@@ -231,15 +236,59 @@ namespace Echoborne.Gameplay
             faceCommand = direction;
         }
 
+        // Kovalayan saldırıda nişanı oyuncunun önüne kaydırır (dünya yönü, boyu 0..1): ağ, oyuncunun yürüyüş yoluna
+        // atmayı bununla öğrenir. Saldırırken yürünmediği için hareket aksiyonları o sırada buraya bağlanabilir; aksiyon sayısı artmaz.
+        public void Lead(Vector3 direction)
+        {
+            direction.y = 0f;
+            leadCommand = Vector3.ClampMagnitude(direction, 1f);
+        }
+
+        internal Vector3 LeadCommand { get { return leadCommand; } }
+
+        // Kombolu yere vurmada (C) vuruştan sonraki kısa pencere: beyin TryAttack(0) derse sıradaki vuruş gelir, demezse
+        // kombo biter. Sürdürme kararı beynindir (Emre, 2026-12-14); her vuruş ayrı AttackCast'tir.
+        public bool CanChain
+        {
+            get
+            {
+                if (!IsActive || !IsSlamming || !slamHit || slamChains || slamIndex + 1 >= steps.Length)
+                    return false;
+                SlamStep step = steps[slamIndex];
+                return Time.time - slamStartedAt < step.Windup + step.Drop + step.ChainRecover;
+            }
+        }
+
         public bool TrySlam()
         {
+            if (CanChain)
+            {
+                slamChains = true;
+                LastCast.EndMove();
+                NewCast(0);
+                return true;
+            }
             if (!IsActive || IsAttacking || !slamTimer.TryTrigger(Time.time))
                 return false;
             slamIndex = 0;
             slamStartedAt = Time.time;
             slamHit = false;
+            NewCast(0);
             return true;
         }
+
+        private AttackCast NewCast(int slot)
+        {
+            return LastCast = new AttackCast(this, slot, ++castCount);
+        }
+
+        internal void OnLanded(AttackCast cast, float dealt)
+        {
+            Hits++;
+            AttackLanded?.Invoke(cast, dealt);
+        }
+
+        internal void OnClosed(AttackCast cast) { AttackClosed?.Invoke(cast); }
 
         public int AttackCount { get { return attacks.Length + 1; } }
 
@@ -249,19 +298,28 @@ namespace Echoborne.Gameplay
             if (slot == 0)
                 return TrySlam();
             GolemAttack a = attacks[slot - 1];
-            if (!IsActive || IsAttacking || !a.TryBegin())
+            if (!IsActive || IsAttacking || !a.Ready)
                 return false;
             current = a;
+            a.Begin(NewCast(slot));
             return true;
         }
 
         // 0 = hazır, 1 = yeni kullanıldı; durum vektörüne bu girer
         public float AttackCooldown01(int slot)
         {
-            return slot == 0 ? slamTimer.Normalized(Time.time) : attacks[slot - 1].Cooldown01;
+            return slot == 0 ? (CanChain ? 0f : slamTimer.Normalized(Time.time)) : attacks[slot - 1].Cooldown01;
         }
 
-        // saldırının işe yaradığı uzaklık
+        // Yuvanın gerçek hasar alanı: golem oyuncuya bakarken en yakın ve en uzak isabet uzaklığı (m). Ağın gözlemine bu girer.
+        public void AttackRange(int slot, out float min, out float max)
+        {
+            SlamStep step = steps[CanChain ? slamIndex + 1 : 0];
+            min = slot == 0 ? Mathf.Max(0f, step.Offset - step.Radius) : attacks[slot - 1].HitMin;
+            max = slot == 0 ? step.Offset + step.Radius : attacks[slot - 1].HitMax;
+        }
+
+        // geçici beynin saldırıya kalktığı uzaklık; hasar alanından dardır (AttackRange'e bakın)
         public bool AttackReaches(int slot, float distance)
         {
             return slot == 0 ? distance <= slamRange * 0.95f : attacks[slot - 1].Reaches(distance);
@@ -317,8 +375,6 @@ namespace Echoborne.Gameplay
             if (d.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * speed01 * Time.deltaTime);
         }
-
-        internal void CountHit() { Hits++; }
 
         private void BuildSteps()
         {
@@ -597,7 +653,10 @@ namespace Echoborne.Gameplay
             {
                 move = Vector3.zero;
                 if (!current.Tick())
+                {
                     current = null;
+                    LastCast.EndMove();
+                }
             }
 
             if (IsSlamming)
@@ -612,27 +671,21 @@ namespace Echoborne.Gameplay
                 {
                     armAngle = -150f * Mathf.SmoothStep(0f, 1f, s / step.Windup);
                     Pose(stepState[slamIndex], Mathf.Lerp(step.ClipStart, step.ClipTop, Mathf.SmoothStep(0f, 1f, s / step.Windup)), slamIndex > 0 ? 0.2f : 0.12f);
-                    if (slamIndex > 0 && s < step.Windup * 0.5f && faceCommand.sqrMagnitude > 0.01f)
-                        TurnTo(transform.position + faceCommand); // ardışık vuruşta kollar kalkarken oyuncuya döner
                 }
                 else
                 {
-                    float recover = slamChains ? step.ChainRecover : step.Recover;
                     float d = (s - step.Windup) / step.Drop;
-                    float back = (s - step.Windup - step.Drop) / recover;
+                    float back = (s - step.Windup - step.Drop) / step.Recover;
                     // x ekseninde eksi açı kolu öne kaldırır: -150 başın üstü, -40 önde yere vurmuş
                     armAngle = Mathf.Lerp(-150f, -40f, Mathf.Clamp01(d));
                     if (!slamHit && d >= 1f)
                     {
                         slamHit = true;
                         Strike();
-                        slamChains = slamIndex + 1 < steps.Length && EnemyWithin(step.Offset + step.Radius);
-                        recover = slamChains ? step.ChainRecover : step.Recover;
-                        back = (s - step.Windup - step.Drop) / recover;
                     }
                     Pose(stepState[slamIndex], d < 1f ? Mathf.Lerp(step.ClipTop, step.ClipImpact, d)
-                        : Mathf.Lerp(step.ClipImpact, step.ClipEnd, back * (recover / step.Recover)));
-                    if (d >= 1f && back >= 1f)
+                        : Mathf.Lerp(step.ClipImpact, step.ClipEnd, back));
+                    if (d >= 1f && (back >= 1f || (slamChains && back * step.Recover >= step.ChainRecover)))
                     {
                         ShowSlamMark(false);
                         if (slamChains)
@@ -645,6 +698,7 @@ namespace Echoborne.Gameplay
                         {
                             slamStartedAt = -1f;
                             slamIndex = 0;
+                            LastCast.EndMove();
                         }
                         slamChains = false;
                     }
@@ -690,12 +744,6 @@ namespace Echoborne.Gameplay
 
         private const float MaxHeadBend = 38f;
 
-        private bool EnemyWithin(float distance)
-        {
-            Damageable d = NearestEnemy();
-            return d != null && Vector3.Distance(d.transform.position, transform.position) <= distance;
-        }
-
         // alan vuruşu: yumruğun indiği noktanın çevresindeki herkes (SlamArea)
         private void Strike()
         {
@@ -711,10 +759,11 @@ namespace Echoborne.Gameplay
                 Vector3 tp = d.transform.position;
                 if (!SlamArea.Hits(pos, fwd, steps[slamIndex].Offset, steps[slamIndex].Radius, new System.Numerics.Vector2(tp.x, tp.z)))
                     continue;
-                if (d.TakeDamage(steps[slamIndex].Damage, origin) > 0f)
+                float dealt = d.TakeDamage(steps[slamIndex].Damage, origin);
+                if (dealt > 0f)
                 {
                     SlamHits++;
-                    CountHit();
+                    LastCast.AddHit(dealt);
                 }
             }
         }
@@ -745,10 +794,13 @@ namespace Echoborne.Gameplay
             Phase = GolemPhase.Dying;
             phaseStart = Time.time;
             ShowSlamMark(false);
+            bool wasAttacking = IsAttacking;
             slamStartedAt = -1f;
             if (current != null)
                 current.Cancel();
             current = null;
+            if (wasAttacking)
+                LastCast.EndMove();
             body.enabled = false;
             SetMarks(false);
             if (anim != null)

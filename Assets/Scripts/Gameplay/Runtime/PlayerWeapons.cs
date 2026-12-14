@@ -15,6 +15,8 @@ namespace Echoborne.Gameplay
         public int CurrentIndex { get { return currentIndex; } }
         public WeaponBase Current { get { return weapons.Count > 0 ? weapons[currentIndex] : null; } }
 
+        public float MoveScale { get { return Current != null ? Current.MoveScale : 1f; } }
+
         private void Start()
         {
             for (int i = 0; i < weapons.Count; i++)

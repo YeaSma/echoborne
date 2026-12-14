@@ -29,6 +29,9 @@ namespace Echoborne.Gameplay
 
         public override bool Posing { get { return clip.Length > 0; } }
         public int LastCount { get { return points.Count; } }
+        // halkaların iç ve dış kenarı; toplar arasında boşluk vardır
+        public override float HitMin { get { return ringRadii.Length > 0 ? Mathf.Max(0f, ringRadii[0] - ballPrefab.Radius) : 0f; } }
+        public override float HitMax { get { return ringRadii.Length > 0 ? ringRadii[ringRadii.Length - 1] + ballPrefab.Radius : maxRange; } }
 
         protected override void OnBegin()
         {
@@ -42,7 +45,7 @@ namespace Echoborne.Gameplay
             for (int i = 0; i < points.Count; i++)
             {
                 Vector3 to = new Vector3(points[i].X, at.y, points[i].Y);
-                balls.Add(LavaBall.Throw(ballPrefab, golem, Muzzle(to), to, firstShot + i * interval, flight, apex, damage));
+                balls.Add(LavaBall.Throw(ballPrefab, cast,Muzzle(to), to, firstShot + i * interval, flight, apex, damage));
             }
         }
 

@@ -51,6 +51,13 @@ namespace Echoborne.EditorTools
             Debug.Log("[Oda2SceneBuilder] Sahne kuruldu: " + ScenePath);
         }
 
+        // Emre, 2026-12-14: "düşman sayıları arttırılmalı, dalga dalga gelebilirler"
+        internal static void SetWaves(GolemSpawner spawner)
+        {
+            ArenaSceneBuilder.SetField(spawner, "waves", new[] { 3, 4, 5, 6 });
+            ArenaSceneBuilder.SetField(spawner, "maxAlive", 3);   // B iri ve alanı geniş
+        }
+
         // B mobları odada doğar; boss C dağılmış taşlar hâlinde uyur, yeterince B ölünce dirilir.
         // Sahnede C bütün görünür, taşları oyun başlarken dağılır.
         private static BossAwakening BuildEnemies()
@@ -61,7 +68,7 @@ namespace Echoborne.EditorTools
             GameObject go = new GameObject("Mob Dogurucu");
             GolemSpawner spawner = go.AddComponent<GolemSpawner>();
             ArenaSceneBuilder.SetField(spawner, "prefab", mob);
-            ArenaSceneBuilder.SetField(spawner, "maxAlive", 2);   // B iri ve alanı geniş: aynı anda iki tane
+            SetWaves(spawner);
             ArenaSceneBuilder.SetField(spawner, "rules.Half", Oda2Environment.HalfX);
             ArenaSceneBuilder.SetField(spawner, "rules.HalfDepth", (Oda2Environment.Back - Oda2Environment.Front) * 0.5f);
             ArenaSceneBuilder.SetField(spawner, "rules.CenterZ", (Oda2Environment.Back + Oda2Environment.Front) * 0.5f);
@@ -87,10 +94,11 @@ namespace Echoborne.EditorTools
             return flow;
         }
 
-        // Yalnız B ve C'nin prefabları, sahneye dokunmadan: saldırı ayarı değişince bu yeter
-        [MenuItem("Echoborne/Oda 2 düşmanlarını kur")]
+        // Yalnız A, B ve C'nin prefabları, sahneye dokunmadan: can, dönüş ya da saldırı ayarı değişince bu yeter
+        [MenuItem("Echoborne/Düşman prefablarını kur")]
         public static void BuildEnemyPrefabs()
         {
+            DungeonKit.BuildStoneGolem(DungeonKit.GolemA);
             DungeonKit.BuildStoneGolem(DungeonKit.MobB);
             DungeonKit.BuildStoneGolem(DungeonKit.BossC);
             AssetDatabase.SaveAssets();

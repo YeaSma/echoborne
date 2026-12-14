@@ -31,7 +31,7 @@ namespace Echoborne.Gameplay
             if (t < full)
                 golem.TurnTo(TargetPoint());
             else if (ball == null && t < release)
-                ball = LavaBall.Throw(ballPrefab, golem, palm, TargetPoint(), release - t, flight, apex, damage);
+                ball = LavaBall.Throw(ballPrefab, cast,palm, TargetPoint(), release - t, flight, apex, damage);
 
             float size = Mathf.Clamp01((t - filling) / fill);
             bool held = t >= filling && t < release;

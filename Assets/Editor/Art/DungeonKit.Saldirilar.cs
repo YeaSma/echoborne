@@ -36,8 +36,8 @@ namespace Echoborne.EditorTools
             Transform[] back = root.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("Tas_") && t.name.EndsWith("_Spine2"))
                 .OrderByDescending(t => t.name, StringComparer.Ordinal).Take(27).Where((t, i) => i % 3 == 0).ToArray();
             GolemLavaShower shower = root.AddComponent<GolemLavaShower>();
-            SetAll(shower, ("maxRange", 7f), ("cooldown", 9f), ("damage", 12f), ("muzzles", back), ("ballPrefab", Ball("AtesTopu", 1.15f, 0.42f, false)),
-                ("ringRadii", new[] { 2.9f, 5.4f }), ("ringCounts", new[] { 5, 8 }), ("jitter", 0.3f),
+            SetAll(shower, ("maxRange", 7f), ("cooldown", 9f), ("damage", 12f), ("muzzles", back), ("ballPrefab", Ball("AtesTopu", 1.75f, 0.6f, false)),
+                ("ringRadii", new[] { 3f, 6.2f }), ("ringCounts", new[] { 4, 8 }), ("jitter", 0.3f),
                 ("firstShot", 0.62f), ("interval", 0.07f), ("flight", 0.85f), ("apex", 3f), ("clip", "Sapla"), ("clipLength", 2.3f));
         }
 
@@ -50,7 +50,7 @@ namespace Echoborne.EditorTools
             Transform glow = Part(root.transform, "Goz Parlamasi", Lump(901), Hot(), false).transform;
 
             GolemLavaBeam beam = root.AddComponent<GolemLavaBeam>();
-            SetAll(beam, ("minRange", 3f), ("maxRange", 12.5f), ("cooldown", 9f), ("damage", 14f), ("streamPrefab", Stream()), ("eye", eye), ("glow", glow));
+            SetAll(beam, ("minRange", 3f), ("maxRange", 12.5f), ("cooldown", 9f), ("damage", 12f), ("streamPrefab", Stream()), ("eye", eye), ("glow", glow));
 
             GolemLavaThrow toss = root.AddComponent<GolemLavaThrow>();
             SetAll(toss, ("minRange", 4f), ("maxRange", 18f), ("cooldown", 10f), ("damage", 30f), ("palm", palm), ("eye", eye),
@@ -60,7 +60,7 @@ namespace Echoborne.EditorTools
 
             GolemLavaShower shower = root.AddComponent<GolemLavaShower>();
             SetAll(shower, ("minRange", 2.5f), ("maxRange", 18f), ("cooldown", 11f), ("damage", 15f), ("muzzles", new[] { eye }), ("glow", glow),
-                ("ballPrefab", Ball("LavTopu", 1.5f, 0.55f, false)), ("count", 6), ("spread", 5f), ("gap", 2.4f),
+                ("ballPrefab", Ball("LavTopu", 2.3f, 0.85f, false)), ("count", 6), ("spread", 5.5f), ("gap", 3.2f),
                 ("firstShot", 0.8f), ("interval", 0.28f), ("flight", 0.8f), ("apex", 2.6f), ("recover", 0.6f));
         }
 
@@ -120,15 +120,11 @@ namespace Echoborne.EditorTools
 
         private static LavaStream Stream()
         {
-            const float near = 1.8f, far = 12f, half = 0.95f;
+            const float radius = 1f;
             GameObject root = new GameObject("LavHuzmesi");
             LavaStream s = root.AddComponent<LavaStream>();
-            List<Vector2> strip = new List<Vector2> { new Vector2(-half, near), new Vector2(-half, far), new Vector2(half, far), new Vector2(half, near) };
-            Transform mark = Mark(root.transform, "Isaret", "LavHuzmesi", Outline(strip), Fan(strip));
-            mark.localPosition = new Vector3(0f, 0.03f, 0f);
-            GameObject lava = Part(root.transform, "Lav", ArtGen.SaveMesh(LavaStrip(half), GolemFolder + "LavSeridi.asset"), LoadMaterial("LavAkinti"), false);
-            LavaFlow flow = lava.AddComponent<LavaFlow>();
-            LavKit.Set(flow, "scrollSpeed", new Vector2(0f, -0.25f));
+            Transform mark = Mark(root.transform, "Isaret", "LavHuzmesi", Annulus(radius - MarkLine, radius, 64), Annulus(0f, radius - MarkLine, 64));
+            GameObject puddle = Part(root.transform, "Iz Lekesi", ArtGen.SaveMesh(ArtGen.Blob(905, radius * 1.12f, 0.2f), GolemFolder + "LavIzi.asset"), LoadMaterial("LavAkinti"), false);
             GameObject beam = Part(root.transform, "Huzme", Tube(), Hot(), false);
             LavKit.Set(beam.AddComponent<LavaFlow>(), "scrollSpeed", new Vector2(0.4f, -2.2f));
             ParticleSystem splash = Splash(root.transform, "Sicrama", 0.8f, 0);
@@ -136,8 +132,7 @@ namespace Echoborne.EditorTools
             main.loop = true;
             ParticleSystem.EmissionModule em = splash.emission;
             em.rateOverTime = 90f;
-            SetAll(s, ("mark", mark), ("lava", lava.transform), ("beam", beam.transform), ("splash", splash), ("glow", LavaGlow(root.transform, 26f, 8f)),
-                ("near", near), ("far", far), ("halfWidth", half));
+            SetAll(s, ("mark", mark), ("puddle", puddle), ("beam", beam.transform), ("splash", splash), ("glow", LavaGlow(root.transform, 26f, 8f)), ("radius", radius));
             return SavePrefab(root).GetComponent<LavaStream>();
         }
 
@@ -288,32 +283,6 @@ namespace Echoborne.EditorTools
             if (Vector3.Dot(m.normals[0], v[0]) < 0f) { t.Reverse(); m.SetTriangles(t, 0); m.RecalculateNormals(); }
             m.RecalculateBounds();
             return ArtGen.SaveMesh(m, GolemFolder + "LavBorusu.asset");
-        }
-
-        // z ekseninde 0…1, kenarları dalgalı yatay lav şeridi
-        private static Mesh LavaStrip(float half)
-        {
-            const int n = 48;
-            System.Random r = new System.Random(905);
-            Vector3[] v = new Vector3[(n + 1) * 2];
-            Vector2[] uv = new Vector2[v.Length];
-            List<int> t = new List<int>();
-            for (int i = 0; i <= n; i++)
-            {
-                float z = (float)i / n, end = Mathf.Min(1f, Mathf.Min(i, n - i) / 2.5f + 0.35f);   // uçları yuvarlak
-                v[i * 2] = new Vector3(-half * end * (0.8f + (float)r.NextDouble() * 0.2f), 0f, z);
-                v[i * 2 + 1] = new Vector3(half * end * (0.8f + (float)r.NextDouble() * 0.2f), 0f, z);
-                for (int k = 0; k < 2; k++)
-                    uv[i * 2 + k] = new Vector2(v[i * 2 + k].x / 5f, z * 2f);
-                if (i < n)
-                    t.AddRange(new[] { i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3 });
-            }
-            Mesh m = new Mesh { name = "LavSeridi", vertices = v, uv = uv };
-            m.SetTriangles(t, 0);
-            m.RecalculateNormals();
-            m.RecalculateTangents();
-            m.RecalculateBounds();
-            return m;
         }
 
         // dışbükey alanın (x, z) içi

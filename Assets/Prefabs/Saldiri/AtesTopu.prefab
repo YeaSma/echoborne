@@ -54,7 +54,7 @@ MonoBehaviour:
   splash: {fileID: 4458360368399779064}
   splat: {fileID: 845284346570766934}
   glow: {fileID: 0}
-  radius: 1.15
+  radius: 1.75
   spin: 300
   lingerTime: 1.1
 --- !u!1 &2946507216270752271
@@ -85,7 +85,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 0.42, y: 0.42, z: 0.42}
+  m_LocalScale: {x: 0.6, y: 0.6, z: 0.6}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7180493780883957446}
@@ -317,8 +317,8 @@ ParticleSystem:
     startSpeed:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 5.34
-      minScalar: 2.65
+      scalar: 6.3
+      minScalar: 3.25
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -435,8 +435,8 @@ ParticleSystem:
     startSize:
       serializedVersion: 2
       minMaxState: 3
-      scalar: 0.461
-      minScalar: 0.16135
+      scalar: 0.545
+      minScalar: 0.19075
       maxCurve:
         serializedVersion: 2
         m_Curve:
@@ -899,7 +899,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 0.40249997
+      value: 0.6125
       mode: 0
       spread: 0
       speed:
@@ -1128,7 +1128,7 @@ ParticleSystem:
       countCurve:
         serializedVersion: 2
         minMaxState: 0
-        scalar: 18
+        scalar: 28
         minScalar: 30
         maxCurve:
           serializedVersion: 2
@@ -5793,7 +5793,7 @@ ParticleSystem:
     sphericalDirectionAmount: 0
     randomPositionAmount: 0
     radius:
-      value: 0.168
+      value: 0.24000001
       mode: 0
       spread: 0
       speed:

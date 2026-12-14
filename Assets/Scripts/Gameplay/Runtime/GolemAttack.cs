@@ -13,6 +13,7 @@ namespace Echoborne.Gameplay
         [SerializeField] protected float damage = 14f;
 
         protected Golem golem;
+        protected AttackCast cast;                      // süren saldırının kaydı; hasar ve mermiler buna yazılır
         private Cooldown timer;
         private float startedAt;
 
@@ -28,15 +29,21 @@ namespace Echoborne.Gameplay
             timer = new Cooldown(cooldown);
         }
 
+        // Hasar alanının golemden uzaklığı, golem oyuncuya bakarken. Alanı çizen ölçülerden hesaplanır.
+        // Hedefe atılan mermiler oyuncunun olduğu yere düşer: onlarda 0…maxRange.
+        public virtual float HitMin { get { return 0f; } }
+        public virtual float HitMax { get { return maxRange; } }
+
         public bool Reaches(float distance) { return distance >= minRange && distance <= maxRange; }
 
-        internal bool TryBegin()
+        internal bool Ready { get { return enabled && timer.IsReady(Time.time); } }
+
+        internal void Begin(AttackCast record)
         {
-            if (!enabled || !timer.TryTrigger(Time.time))
-                return false;
+            timer.TryTrigger(Time.time);
+            cast = record;
             startedAt = Time.time;
             OnBegin();
-            return true;
         }
 
         protected abstract void OnBegin();

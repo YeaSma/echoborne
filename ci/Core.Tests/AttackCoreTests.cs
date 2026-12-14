@@ -21,15 +21,36 @@ namespace Echoborne.Gameplay.Tests
             Assert.Equal(hit, AttackAreas.Sector(new Vector2(5f, 5f), Forward, 3.3f, 80f, new Vector2(5f + x, 5f + z)));
         }
 
+        // boss'un çevresinde dönerek kaçan: yürüyen (6 m/sn) yakalanır, durmadan atılan (ortalama 8,8 m/sn) kurtulur
         [Theory]
-        [InlineData(0.8f, 6f, true)]
-        [InlineData(-0.8f, 11.9f, true)]
-        [InlineData(1f, 6f, false)]       // yana çıkmış
-        [InlineData(0f, 1f, false)]       // boss'un dibinde
-        [InlineData(0f, 12.1f, false)]
-        public void Huzme_yalniz_seridine_deger(float x, float z, bool hit)
+        [InlineData(6f, true)]
+        [InlineData(8.8f, false)]
+        public void Goz_lavi_kacani_kovalar(float speed, bool caught)
         {
-            Assert.Equal(hit, AttackAreas.Strip(Vector2.Zero, Forward, 1.5f, 12f, 0.9f, new Vector2(x, z)));
+            const float dt = 1f / 60f, r = 7f;
+            Vector2 front = new Vector2(0f, r);
+            float closest = 99f;
+            for (float t = 0f; t < 2.75f; t += dt)
+            {
+                float a = t * speed / r;
+                Vector2 player = new Vector2((float)Math.Sin(a), (float)Math.Cos(a)) * r;
+                if (t < 0.35f)
+                    continue;             // işaret kilitli
+                front = ChasePath.Step(front, player, Vector2.Zero, 1.8f, 13f, 7f * dt);
+                closest = Math.Min(closest, Vector2.Distance(front, player));
+            }
+            Assert.Equal(caught, closest < 1f);
+        }
+
+        [Fact]
+        public void Goz_lavi_bossun_dibine_ve_menzil_disina_dusmez()
+        {
+            Vector2 boss = new Vector2(2f, 3f), p = new Vector2(2f, -2f);
+            for (int i = 0; i < 200; i++)
+            {
+                p = ChasePath.Step(p, i < 100 ? boss : new Vector2(2f, 40f), boss, 1.8f, 13f, 0.3f);
+                Assert.InRange(Vector2.Distance(p, boss), 1.79f, 13.01f);
+            }
         }
 
         [Fact]
