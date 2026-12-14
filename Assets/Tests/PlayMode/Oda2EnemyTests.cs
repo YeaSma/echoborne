@@ -82,6 +82,41 @@ namespace Echoborne.Tests
             Assert.IsTrue(c.IsAsleep, "Boss kendiliğinden uyandı.");
         }
 
+        // C'nin yatan taşları oyuncuyu durdurmaz: taşların sırasıyla yattığı hat boyunca tam hızla koşar
+        [UnityTest]
+        public IEnumerator Oyuncu_yatan_taslara_takilmaz()
+        {
+            ScriptedPlayerInput bot = player.GetComponent<ScriptedPlayerInput>();
+            Teleport(new Vector3(-9f, 0f, 7.4f));
+            yield return null;
+            bot.Move = new Vector2(1f, 0f);
+            yield return new WaitForSeconds(2.5f); // 6 m/sn ile 15 m
+            bot.Move = Vector2.zero;
+            Assert.Greater(player.transform.position.x, 5f, "Oyuncu C'nin taşlarında takıldı.");
+            Assert.AreEqual(7.4f, player.transform.position.z, 0.3f, "Oyuncu taşlara çarpıp yana kaydı.");
+            Assert.AreEqual(0, flow.Boss.GetComponentsInChildren<Collider>().Length - 1, "Boss'ta gövde kapsülünden başka çarpışma var.");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator B_engelin_cevresinden_dolasir([Values(0, 1)] int durum)
+        {
+            // oyuncu sağ ön köşede, sütun öbeğinin ardında (düz yürüyen B burada kalıyordu); oyuncu lav havuzunun karşısında
+            Vector3[] mob = { new Vector3(-10.41f, 0f, 0.47f), new Vector3(10f, 0f, -8.5f) };
+            Vector3[] at = { new Vector3(13.2f, 0f, -12.74f), new Vector3(-2f, 0f, -12f) };
+            Teleport(at[durum]);
+            Golem g = spawner.SpawnAt(mob[durum]);
+            foreach (GolemAttack a in g.GetComponents<GolemAttack>())
+                a.enabled = false; // yalnız yere vurma: uzaktan top atıp yürümeden vurmuş sayılmasın
+            yield return WaitUntilActive(g, 4f);
+            float end = Time.time + 16f;
+            while (g.SlamHits == 0 && Time.time < end)
+            {
+                player.Health.ResetHealth();
+                yield return null;
+            }
+            Assert.Greater(g.SlamHits, 0, "B 16 saniyede oyuncuya ulaşamadı; kaldığı yer " + g.transform.position);
+        }
+
         [UnityTest, Timeout(120000)]
         public IEnumerator Besinci_B_olunce_boss_uyanir_daha_once_uyanmaz()
         {
@@ -100,12 +135,11 @@ namespace Echoborne.Tests
             Assert.That(player.transform.position.y, Is.InRange(-0.2f, 0.5f), "Oyuncu boss'un altında ya da üstünde kaldı.");
             Assert.IsFalse(c.Health.Invulnerable);
             CollectionAssert.Contains(Damageable.All, c.Health);
-            Assert.AreEqual(0, c.GetComponentsInChildren<SphereCollider>().Length, "Uyku çarpışmaları kalmış.");
 
             float end = Time.time + 10f;
-            while (c.SlamHits == 0 && Time.time < end)
+            while (c.Hits == 0 && Time.time < end)
                 yield return null;
-            Assert.Greater(c.SlamHits, 0, "Boss 10 saniyede oyuncuya vuramadı.");
+            Assert.Greater(c.Hits, 0, "Boss 10 saniyede oyuncuya vuramadı.");
         }
 
         [UnityTest, Timeout(120000)]

@@ -4,10 +4,23 @@ namespace Echoborne.Gameplay
 {
     public enum GolemPhase { Warning, Gathering, Active, Dying }
 
+    // Yere vuruşun bir adımı. Klip zamanları sn (klibin kendi zamanı), öbür süreler oyun zamanı.
+    [System.Serializable]
+    public struct SlamStep
+    {
+        public string Clip;
+        public float ClipStart, ClipTop, ClipImpact, ClipEnd;  // kalkış başı, kollar tepede, yere değme, son duruş
+        public float Windup, Drop, Recover;
+        public float ChainRecover;       // ardından vuruş gelecekse toparlanma bu kadar kısa sürer
+        public float Offset, Radius, Damage;
+        public Transform Mark;
+    }
+
     // Taşlardan oluşan küçük düşman. Doğuşu ve ölümü kendi animasyonudur:
     //  - Uyarı: çevreye saçılmış taşlar titrer, koru yanmaya başlar, çekirdek yerden yükselir (yerde halka yok).
     //  - Toplanma: taşlar dağılmanın tersi bir hareketle kalkıp yuvalarına oturur; bu sürede hasar almaz.
-    //  - Savaş: kararları bir beyinden alır (Move, Face, TrySlam). Şimdilik GolemChaseBrain; ileride DQN.
+    //  - Savaş: kararları bir beyinden alır (Move, Face, TryAttack). Şimdilik GolemChaseBrain; ileride DQN.
+    //    Saldırı yuvaları: 0 yere vurma (burada; boss'ta peş peşe üç vuruş), sonrakiler gövdedeki GolemAttack bileşenleri.
     //  - Ölüm: taşlar dağılır, sekip durur, yere gömülür; golem silinir.
     [RequireComponent(typeof(CharacterController))]
     [RequireComponent(typeof(Damageable))]
@@ -24,7 +37,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private Transform[] marks;   // gözler ve oymalar: golem toplanınca yanar
 
         [Header("İskeletli gövde (boşsa kollar koddan oynar)")]
-        [SerializeField] private Animation anim;          // klipler: Bekle, yürüme, vuruş; istenirse PlayOnce ile başkaları
+        [SerializeField] private Animation anim;          // klipler: Bekle, yürüme, vuruş; öbürlerini saldırılar oynatır (Pose)
         [SerializeField] private string walkClip = "Yuru";
         [SerializeField] private string slamClip = "Vur";
         [SerializeField] private float walkClipSpeed = 1.5f;
@@ -54,6 +67,9 @@ namespace Echoborne.Gameplay
         [SerializeField] private float slamDrop = 0.12f;          // kolun tepeden yere iniş süresi
         [SerializeField] private float slamRecover = 0.45f;
         [SerializeField] private float slamCooldown = 1.8f;
+        [SerializeField] private float slamChainRecover = 0.4f;
+        [SerializeField] private SlamStep[] followUps = new SlamStep[0]; // oyuncu hâlâ dibindeyse peş peşe gelen vuruşlar
+        [SerializeField] private Transform head;                  // LookAt bunu çevirir; boşsa kafa bakmaz
 
         [Header("Ölüm")]
         [SerializeField] private float debrisTime = 2.4f;
@@ -68,7 +84,6 @@ namespace Echoborne.Gameplay
         private Vector3[][] collapsePos;
         private Quaternion[][] collapseRot;
         private int[] collapseRest;              // taşın yerde durduğu adım: öncesi hareket, sonrası ölü süre
-        private SphereCollider[] sleepColliders; // uyurken yerdeki iri taşların içinden geçilmez
         private Vector3 bodyScale;
         private Vector3 coreSlot;
         private Vector3[] seamScale;
@@ -85,9 +100,16 @@ namespace Echoborne.Gameplay
         private Vector3 faceCommand;
         private float slamStartedAt = -1f;
         private bool slamHit;
+        private SlamStep[] steps;     // ilk adım yukarıdaki alanlardan, sonrakiler followUps
+        private string[] stepState;   // aynı klip peş peşe oynayınca geçiş yumuşasın diye adım başına ayrı durum
+        private int slamIndex;
+        private bool slamChains;
+        private GolemAttack[] attacks;
+        private GolemAttack current;
+        private Vector3 lookPoint;
+        private bool looking;
+        private float lookWeight;
         private Cooldown slamTimer;
-        private string onceClip;      // PlayOnce ile oynayan klip; yoksa null
-        private float onceEnd;
 
         // dağılma
         private Vector3[] debrisVel;
@@ -97,16 +119,19 @@ namespace Echoborne.Gameplay
         public bool IsActive { get { return Phase == GolemPhase.Active; } }
         public bool IsAsleep { get; private set; }
         public bool IsSlamming { get { return slamStartedAt >= 0f; } }
-        public bool IsPlayingOnce { get { return onceClip != null; } }
+        public bool IsAttacking { get { return IsSlamming || current != null; } }
         public float SlamRange { get { return slamRange; } }
         public Damageable Health { get { return health; } }
         public int SlamHits { get; private set; }
+        public int Hits { get; private set; }         // bütün saldırıların isabeti
 
         private void Awake()
         {
             body = GetComponent<CharacterController>();
             health = GetComponent<Damageable>();
             slamTimer = new Cooldown(slamCooldown);
+            attacks = GetComponents<GolemAttack>();
+            BuildSteps();
             slotPos = new Vector3[stones.Length];
             slotRot = new Quaternion[stones.Length];
             for (int i = 0; i < stones.Length; i++)
@@ -135,8 +160,12 @@ namespace Echoborne.Gameplay
                 anim["Bekle"].wrapMode = WrapMode.Loop;
                 anim[walkClip].wrapMode = WrapMode.Loop;
                 anim[walkClip].speed = walkClipSpeed;
-                anim[slamClip].wrapMode = WrapMode.ClampForever;
-                anim[slamClip].speed = 0f;
+                for (int i = 0; i < steps.Length; i++)
+                {
+                    if (anim[stepState[i]] == null)
+                        anim.AddClip(anim.GetClip(steps[i].Clip), stepState[i]);
+                    HoldClip(stepState[i]);
+                }
                 anim.Play("Bekle");
                 anim.Sample();
                 anim.Stop();
@@ -204,27 +233,111 @@ namespace Echoborne.Gameplay
 
         public bool TrySlam()
         {
-            if (!IsActive || IsSlamming || IsPlayingOnce || !slamTimer.TryTrigger(Time.time))
+            if (!IsActive || IsAttacking || !slamTimer.TryTrigger(Time.time))
                 return false;
+            slamIndex = 0;
             slamStartedAt = Time.time;
             slamHit = false;
             return true;
         }
 
-        // Bir klibi yerinde bir kez oynatır, hasarı ve kuralı yoktur (yalnız gösteri).
-        public bool PlayOnce(string clip)
+        public int AttackCount { get { return attacks.Length + 1; } }
+
+        // Yuvadaki saldırıyı başlatır. Süresi dolmadıysa ya da başka saldırı sürüyorsa false.
+        public bool TryAttack(int slot)
         {
-            if (!IsActive || IsSlamming || IsPlayingOnce || anim == null || anim[clip] == null)
+            if (slot == 0)
+                return TrySlam();
+            GolemAttack a = attacks[slot - 1];
+            if (!IsActive || IsAttacking || !a.TryBegin())
                 return false;
-            anim[clip].wrapMode = WrapMode.ClampForever;
-            anim[clip].time = 0f;
-            onceClip = clip;
-            onceEnd = Time.time + anim[clip].length;
+            current = a;
             return true;
         }
 
+        // 0 = hazır, 1 = yeni kullanıldı; durum vektörüne bu girer
+        public float AttackCooldown01(int slot)
+        {
+            return slot == 0 ? slamTimer.Normalized(Time.time) : attacks[slot - 1].Cooldown01;
+        }
+
+        // saldırının işe yaradığı uzaklık
+        public bool AttackReaches(int slot, float distance)
+        {
+            return slot == 0 ? distance <= slamRange * 0.95f : attacks[slot - 1].Reaches(distance);
+        }
+
+        // en yakın canlı oyuncu; yoksa null
+        public Damageable NearestEnemy()
+        {
+            Damageable best = null;
+            float bestD = float.MaxValue;
+            var all = Damageable.All;
+            for (int i = 0; i < all.Count; i++)
+            {
+                Damageable d = all[i];
+                if (d.IsDead || !Damageable.AreEnemies(health, d) || d.Team != Team.Player)
+                    continue;
+                float dd = (d.transform.position - transform.position).sqrMagnitude;
+                if (dd < bestD) { bestD = dd; best = d; }
+            }
+            return best;
+        }
+
+        // ---------------- saldırıların kullandıkları ----------------
+
+        // klibi verilen anında tutar; saldırı zamanı kendisi ilerletir
+        internal void Pose(string clip, float clipTime, float fade = 0.12f)
+        {
+            if (anim == null) return;
+            if (anim[clip].speed != 0f)
+                HoldClip(clip);
+            if (!anim.IsPlaying(clip) || anim[clip].weight < 0.01f)
+                anim.CrossFade(clip, fade);
+            anim[clip].time = clipTime;
+        }
+
+        private void HoldClip(string clip)
+        {
+            anim[clip].wrapMode = WrapMode.ClampForever;
+            anim[clip].speed = 0f;
+        }
+
+        // bir noktaya bakar: gövde döner, boynu varsa kafa da eğilir
+        internal void LookAt(Vector3 point)
+        {
+            lookPoint = point;
+            looking = true;
+        }
+
+        internal void TurnTo(Vector3 point, float speed01 = 1f)
+        {
+            Vector3 d = point - transform.position;
+            d.y = 0f;
+            if (d.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * speed01 * Time.deltaTime);
+        }
+
+        internal void CountHit() { Hits++; }
+
+        private void BuildSteps()
+        {
+            steps = new SlamStep[followUps.Length + 1];
+            stepState = new string[steps.Length];
+            steps[0] = new SlamStep
+            {
+                Clip = slamClip, ClipTop = slamClipTop, ClipImpact = slamClipImpact, ClipEnd = slamClipEnd,
+                Windup = slamWindup, Drop = slamDrop, Recover = slamRecover, ChainRecover = slamChainRecover,
+                Offset = slamImpactOffset, Radius = slamRadius, Damage = slamDamage, Mark = slamMark,
+            };
+            followUps.CopyTo(steps, 1);
+            for (int i = 0; i < steps.Length; i++)
+                stepState[i] = i > 0 && steps[i].Clip == steps[i - 1].Clip ? steps[i].Clip + " " + i : steps[i].Clip;
+        }
+
         // Uyku: taşlar yerde, kıpırtısız, koru sönük. Can listesinden çıkar ki kamera uyuyana dönmesin,
-        // gövde kapsülü kapanır ki oyuncu boş yerde görünmez duvara takılmasın.
+        // gövde kapsülü kapanır ki oyuncu boş yerde görünmez duvara takılmasın. Yatan taşların çarpışması da
+        // yoktur: oyuncu ve B'ler aralarında dövüşürken takılıyordu.
         private void FallAsleep()
         {
             IsAsleep = true;
@@ -232,19 +345,6 @@ namespace Echoborne.Gameplay
             body.enabled = false;
             warnEmber = 0.015f;
             SetEmber(warnEmber);
-            sleepColliders = new SphereCollider[stones.Length];
-            for (int i = 0; i < stones.Length; i++)
-            {
-                Bounds b = LyingBounds(i);
-                float r = (b.extents.x + b.extents.z) * 0.5f * 0.85f;
-                if (r < 0.25f)
-                    continue; // küçük taşın üstünden yürünür
-                Vector3 s = stones[i].lossyScale;
-                SphereCollider c = stones[i].gameObject.AddComponent<SphereCollider>();
-                c.center = stones[i].InverseTransformPoint(b.center);
-                c.radius = r / Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y), Mathf.Abs(s.z));
-                sleepColliders[i] = c;
-            }
         }
 
         // Uyuyan golemi uyandırır: taşlar titrer, toplanır, savaş başlar.
@@ -255,9 +355,6 @@ namespace Echoborne.Gameplay
             IsAsleep = false;
             phaseStart = Time.time;
             health.enabled = true;
-            foreach (SphereCollider c in sleepColliders)
-                if (c != null) Destroy(c);
-            sleepColliders = null;
         }
 
         // ---------------- evreler ----------------
@@ -495,43 +592,68 @@ namespace Echoborne.Gameplay
             }
             Vector3 move = moveCommand;
             float armAngle = 0f;
-            if (IsPlayingOnce && now >= onceEnd)
-                onceClip = null;
-            if (IsPlayingOnce)
+            looking = false;
+            if (current != null)
+            {
                 move = Vector3.zero;
+                if (!current.Tick())
+                    current = null;
+            }
 
             if (IsSlamming)
             {
                 // kollar başın üstüne kalkar, hızla yere iner; vuruş anında hasar
                 move = Vector3.zero;
+                SlamStep step = steps[slamIndex];
                 float s = now - slamStartedAt;
                 // alanın tamamı ilk kareden görünür, büyümez; vuruştan hemen sonra söner
-                ShowSlamMark(s < slamWindup + slamDrop + SlamMarkHold);
-                if (s < slamWindup)
+                ShowSlamMark(s < step.Windup + step.Drop + SlamMarkHold);
+                if (s < step.Windup)
                 {
-                    armAngle = -150f * Mathf.SmoothStep(0f, 1f, s / slamWindup);
-                    SlamPose(slamClipTop * Mathf.SmoothStep(0f, 1f, s / slamWindup));
+                    armAngle = -150f * Mathf.SmoothStep(0f, 1f, s / step.Windup);
+                    Pose(stepState[slamIndex], Mathf.Lerp(step.ClipStart, step.ClipTop, Mathf.SmoothStep(0f, 1f, s / step.Windup)), slamIndex > 0 ? 0.2f : 0.12f);
+                    if (slamIndex > 0 && s < step.Windup * 0.5f && faceCommand.sqrMagnitude > 0.01f)
+                        TurnTo(transform.position + faceCommand); // ardışık vuruşta kollar kalkarken oyuncuya döner
                 }
                 else
                 {
-                    float d = (s - slamWindup) / slamDrop;
+                    float recover = slamChains ? step.ChainRecover : step.Recover;
+                    float d = (s - step.Windup) / step.Drop;
+                    float back = (s - step.Windup - step.Drop) / recover;
                     // x ekseninde eksi açı kolu öne kaldırır: -150 başın üstü, -40 önde yere vurmuş
                     armAngle = Mathf.Lerp(-150f, -40f, Mathf.Clamp01(d));
-                    SlamPose(d < 1f ? Mathf.Lerp(slamClipTop, slamClipImpact, d)
-                        : Mathf.Lerp(slamClipImpact, slamClipEnd, (s - slamWindup - slamDrop) / slamRecover));
                     if (!slamHit && d >= 1f)
                     {
                         slamHit = true;
                         Strike();
+                        slamChains = slamIndex + 1 < steps.Length && EnemyWithin(step.Offset + step.Radius);
+                        recover = slamChains ? step.ChainRecover : step.Recover;
+                        back = (s - step.Windup - step.Drop) / recover;
                     }
-                    if (s >= slamWindup + slamDrop + slamRecover)
-                        slamStartedAt = -1f;
+                    Pose(stepState[slamIndex], d < 1f ? Mathf.Lerp(step.ClipTop, step.ClipImpact, d)
+                        : Mathf.Lerp(step.ClipImpact, step.ClipEnd, back * (recover / step.Recover)));
+                    if (d >= 1f && back >= 1f)
+                    {
+                        ShowSlamMark(false);
+                        if (slamChains)
+                        {
+                            slamIndex++;
+                            slamStartedAt = now;
+                            slamHit = false;
+                        }
+                        else
+                        {
+                            slamStartedAt = -1f;
+                            slamIndex = 0;
+                        }
+                        slamChains = false;
+                    }
                     else if (d >= 1f)
-                        armAngle = Mathf.Lerp(-40f, 0f, (s - slamWindup - slamDrop) / slamRecover);
+                        armAngle = Mathf.Lerp(-40f, 0f, back);
                 }
             }
 
-            Vector3 face = IsSlamming || IsPlayingOnce ? Vector3.zero : (faceCommand.sqrMagnitude > 0.0001f ? faceCommand : move);
+            Vector3 face = IsAttacking ? Vector3.zero : (faceCommand.sqrMagnitude > 0.0001f ? faceCommand : move);
             if (face.sqrMagnitude > 0.0001f)
             {
                 Quaternion want = Quaternion.LookRotation(face.normalized, Vector3.up);
@@ -541,10 +663,10 @@ namespace Echoborne.Gameplay
 
             // ağır, sallanarak yürüme
             float sway = move.sqrMagnitude > 0.01f ? Mathf.Sin(now * 7f) * 6f : 0f;
-            if (anim != null && !IsSlamming)
-                anim.CrossFade(onceClip ?? (move.sqrMagnitude > 0.01f ? walkClip : "Bekle"), 0.25f);
+            if (anim != null && !IsSlamming && (current == null || !current.Posing))
+                anim.CrossFade(move.sqrMagnitude > 0.01f ? walkClip : "Bekle", 0.25f);
             // kor: sakinken nefes alır, kol kalkarken harlanır
-            float wantEmber = IsSlamming ? 1.9f : 1f + 0.12f * Mathf.Sin(now * 3f);
+            float wantEmber = IsAttacking ? 1.9f : 1f + 0.12f * Mathf.Sin(now * 3f);
             SetEmber(Mathf.MoveTowards(emberLevel, wantEmber, Time.deltaTime * 3f));
             if (armLeft != null) armLeft.localRotation = Quaternion.Euler(armAngle + sway, 0f, 0f);
             if (armRight != null) armRight.localRotation = Quaternion.Euler(armAngle - sway, 0f, 0f);
@@ -552,12 +674,26 @@ namespace Echoborne.Gameplay
                 coreLight.intensity = coreIntensity * (0.85f + 0.15f * Mathf.Sin(now * 3f));
         }
 
-        private void SlamPose(float clipTime)
+        // kafa, animasyonun üstüne bakılan noktaya eğilir; gövde düz dururken gözden çıkan saldırılar için
+        private void LateUpdate()
         {
-            if (anim == null) return;
-            if (!anim.IsPlaying(slamClip) || anim[slamClip].weight < 0.01f)
-                anim.CrossFade(slamClip, 0.12f);
-            anim[slamClip].time = clipTime;
+            lookWeight = Mathf.MoveTowards(lookWeight, looking && IsActive ? 1f : 0f, Time.deltaTime * 4f);
+            if (head == null || lookWeight <= 0f || !IsActive)
+                return;
+            Vector3 to = lookPoint - head.position;
+            if (to.sqrMagnitude < 0.01f)
+                return;
+            Quaternion bend = Quaternion.FromToRotation(transform.forward, to.normalized);
+            bend = Quaternion.RotateTowards(Quaternion.identity, bend, MaxHeadBend);
+            head.rotation = Quaternion.Slerp(Quaternion.identity, bend, Mathf.SmoothStep(0f, 1f, lookWeight)) * head.rotation;
+        }
+
+        private const float MaxHeadBend = 38f;
+
+        private bool EnemyWithin(float distance)
+        {
+            Damageable d = NearestEnemy();
+            return d != null && Vector3.Distance(d.transform.position, transform.position) <= distance;
         }
 
         // alan vuruşu: yumruğun indiği noktanın çevresindeki herkes (SlamArea)
@@ -573,29 +709,33 @@ namespace Echoborne.Gameplay
                 if (d == null || d.IsDead || !Damageable.AreEnemies(health, d))
                     continue;
                 Vector3 tp = d.transform.position;
-                if (!SlamArea.Hits(pos, fwd, slamImpactOffset, slamRadius, new System.Numerics.Vector2(tp.x, tp.z)))
+                if (!SlamArea.Hits(pos, fwd, steps[slamIndex].Offset, steps[slamIndex].Radius, new System.Numerics.Vector2(tp.x, tp.z)))
                     continue;
-                if (d.TakeDamage(slamDamage, origin) > 0f)
+                if (d.TakeDamage(steps[slamIndex].Damage, origin) > 0f)
+                {
                     SlamHits++;
+                    CountHit();
+                }
             }
         }
 
         public Vector3 SlamCenter
         {
-            get { return transform.position + transform.forward * slamImpactOffset; }
+            get { return transform.position + transform.forward * steps[slamIndex].Offset; }
         }
 
-        public float SlamRadius { get { return slamRadius; } }
+        public float SlamRadius { get { return steps[slamIndex].Radius; } }
 
         private const float SlamMarkHold = 0.08f;   // vuruş anında işaret bu kadar daha kalır
 
         private void ShowSlamMark(bool on)
         {
-            if (slamMark == null) return;
-            if (slamMark.gameObject.activeSelf != on)
-                slamMark.gameObject.SetActive(on);
+            Transform mark = steps[slamIndex].Mark;
+            if (mark == null) return;
+            if (mark.gameObject.activeSelf != on)
+                mark.gameObject.SetActive(on);
             if (on)
-                slamMark.position = new Vector3(SlamCenter.x, transform.position.y + 0.03f, SlamCenter.z);
+                mark.position = new Vector3(SlamCenter.x, transform.position.y + 0.03f, SlamCenter.z);
         }
 
         // ---------------- ölüm ----------------
@@ -604,13 +744,15 @@ namespace Echoborne.Gameplay
         {
             Phase = GolemPhase.Dying;
             phaseStart = Time.time;
+            ShowSlamMark(false);
             slamStartedAt = -1f;
-            onceClip = null;
+            if (current != null)
+                current.Cancel();
+            current = null;
             body.enabled = false;
             SetMarks(false);
             if (anim != null)
                 anim.Stop();
-            ShowSlamMark(false);
             debrisVel = new Vector3[stones.Length];
             debrisSpin = new Vector3[stones.Length];
             Vector3 center = transform.position + Vector3.up * chestHeight;
