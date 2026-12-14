@@ -25,6 +25,7 @@ namespace Echoborne.Gameplay
 
         // hasar miktarı ve vuranın konumu
         public event Action<float, Vector3> Damaged;
+        public event Action<float> Healed;
         public event Action Died;
 
         private MaterialPropertyBlock block;
@@ -64,6 +65,15 @@ namespace Echoborne.Gameplay
             if (Health.IsDead)
                 Died?.Invoke();
             return dealt;
+        }
+
+        // ölüye işlemez; gerçekten eklenen canı döndürür
+        public float Heal(float amount)
+        {
+            float healed = Health.Heal(amount);
+            if (healed > 0f)
+                Healed?.Invoke(healed);
+            return healed;
         }
 
         public void ResetHealth()

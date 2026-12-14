@@ -28,6 +28,7 @@ namespace Echoborne.EditorTools
             new Vector3(12f, 7.5f, 2f), new Vector3(-5.5f, 11.8f, 1.7f), new Vector3(-7.5f, -12f, 1.9f),     // kaya yığınları
             new Vector3(11.8f, 12.3f, 2f), new Vector3(-13.4f, -7.4f, 1.6f), new Vector3(12.8f, -8.8f, 1.4f), new Vector3(-10.5f, 13f, 1f), // sandıklar
             new Vector3(-13.4f, 13.4f, 1.3f), new Vector3(13.4f, 13.4f, 1.3f),                 // mangallı sütunlar
+            new Vector3(DungeonKit.KeyChestX, DungeonKit.KeyChestZ, 1.6f),                        // anahtar sandığı
         };
 
         public static void Build()
@@ -46,6 +47,7 @@ namespace Echoborne.EditorTools
             BuildLandmarks(root);
             BuildRubble(root, rng);
             BuildRags(root);
+            DungeonKit.RoomExitDecor(root, Half);   // sağ duvarda parmaklıklı kapı ve merdiven, arkada anahtar sandığı
             DungeonKit.BakeReflections(root, new Vector3(0f, 1.5f, 0f), new Vector3(Half * 2f, 6f, Half * 2f), "ArenaYansima");
             BuildVolume();
         }

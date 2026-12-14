@@ -161,6 +161,14 @@ namespace Echoborne.Gameplay.Tests
         }
 
         [Fact]
+        public void Dalga_yalniz_son_golemiyle_biter()
+        {
+            int[] waves = { 3, 4, 5 };
+            for (int deaths = 0; deaths <= 14; deaths++)
+                Assert.Equal(deaths == 3 || deaths == 7 || deaths == 12, WaveSchedule.EndsWave(waves, deaths));
+        }
+
+        [Fact]
         public void Yer_yoksa_dalganin_kalani_bekler()
         {
             WaveSchedule s = new WaveSchedule(new[] { 4 }, 2, 1f, 4f, 0f, 0f);
@@ -244,6 +252,29 @@ namespace Echoborne.Gameplay.Tests
             for (int i = 0; i < n; i++)
                 Assert.Equal(1f, GatherPath.StoneProgress(d, d, i, n, 0.5f), 4);
             Assert.Equal(1f, GatherPath.StoneProgress(0f, 0f, 3, n, 0.5f));
+        }
+    }
+}
+
+namespace Echoborne.Gameplay.Tests
+{
+    public class RoomExitFlowTests
+    {
+        [Xunit.Fact]
+        public void Cikis_adimlari_atlanamaz()
+        {
+            RoomExitFlow f = new RoomExitFlow();
+            Xunit.Assert.False(f.TakeKey());     // savaş sürüyor
+            Xunit.Assert.False(f.OpenGate());
+            Xunit.Assert.False(f.Leave());
+            Xunit.Assert.True(f.Cleared());
+            Xunit.Assert.False(f.Cleared());
+            Xunit.Assert.False(f.OpenGate());    // anahtar yok
+            Xunit.Assert.True(f.TakeKey());
+            Xunit.Assert.False(f.Leave());       // kapı kapalı
+            Xunit.Assert.True(f.OpenGate());
+            Xunit.Assert.True(f.Leave());
+            Xunit.Assert.Equal(ExitState.Left, f.State);
         }
     }
 }
