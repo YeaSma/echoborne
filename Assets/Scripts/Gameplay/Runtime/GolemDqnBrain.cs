@@ -30,6 +30,8 @@ namespace Echoborne.Gameplay
         private readonly float[] slotMin = new float[GolemLayout.SlotCount];
         private readonly float[] slotMax = new float[GolemLayout.SlotCount];
         private readonly float[] slotCooldown = new float[GolemLayout.SlotCount];
+        private readonly float[] slotDistance = new float[GolemLayout.SlotCount];
+        private float potential;   // son gözlemin şekillendirme potansiyeli
 
         public int LastAction { get; private set; } = -1;
         public bool LastWasRandom { get; private set; }
@@ -39,7 +41,7 @@ namespace Echoborne.Gameplay
         {
             golem = GetComponent<Golem>();
             body = GetComponent<CharacterController>();
-            log = new GolemTransitions(GolemBrainHub.Experience);
+            log = new GolemTransitions(GolemBrainHub.Experience, GolemBrainHub.Gamma);
             GolemAttack[] attacks = GetComponents<GolemAttack>();   // Golem yuvaları aynı sırayla kurar
             for (int i = 0; i < attacks.Length; i++)
                 if (attacks[i] is GolemLavaBeam)
@@ -155,7 +157,7 @@ namespace Echoborne.Gameplay
                 }
             }
             else if (leading)
-                golem.Lead(Relative(action, dir));      // nişan oyuncunun önüne/arkasına/yanına kayar
+                golem.Lead(RunLead(action));            // nişan oyuncunun koşu yolunda ne kadar ileri düşsün
             else if (!chain)
             {
                 golem.Move(Walk(action, target, dir));
@@ -164,7 +166,7 @@ namespace Echoborne.Gameplay
 
             if (kind == DecisionKind.AttackStarted && leads >= 0)
                 leads = -1;
-            log.Decide(state, action, kind, castNumber, leads);
+            log.Decide(state, action, kind, castNumber, leads, potential);
             lastState = state;
             LastAction = action;
             Decisions++;
@@ -173,16 +175,24 @@ namespace Echoborne.Gameplay
             GolemBrainHub.AfterDecision();
         }
 
-        // oyuncuya göre yön: dir golemden oyuncuya
-        private static Vector3 Relative(int action, Vector3 dir)
+        // Kovalayan lavın nişanı oyuncunun koşu yoluna göre (Emre: "koşu yoluna atmayı öğrensin"). İlk sürüm golem–oyuncu
+        // eksenini kullanıyordu, lav oyuncunun önüne ya da arkasına düşüyordu. Oyuncu durursa hepsi oyuncunun üstüne düşer.
+        //   dur: oyuncunun kendisi · yaklaş: koşu yolunda yarım · uzaklaş: koşu yolunda tam ·
+        //   sola/sağa çember: koşu yolunda tam, yolun 35° soluna/sağına (döner ya da kaçarken)
+        private Vector3 RunLead(int action)
         {
-            Vector3 right = Vector3.Cross(Vector3.up, dir);
+            Vector3 vel = lastPlayer != null ? lastPlayer.PlanarVelocity : Vector3.zero;
+            vel.y = 0f;
+            float speed = Mathf.Clamp01(vel.magnitude / GolemObservation.Speed);
+            if (speed < 0.1f)
+                return Vector3.zero;
+            Vector3 run = vel.normalized * speed;
             switch (action)
             {
-                case GolemLayout.Approach: return -dir;     // nişan: oyuncunun golem tarafı
-                case GolemLayout.Retreat: return dir;       // nişan: oyuncunun arkası
-                case GolemLayout.CircleLeft: return -right;
-                case GolemLayout.CircleRight: return right;
+                case GolemLayout.Approach: return run * 0.5f;
+                case GolemLayout.Retreat: return run;
+                case GolemLayout.CircleLeft: return Quaternion.Euler(0f, -35f, 0f) * run;
+                case GolemLayout.CircleRight: return Quaternion.Euler(0f, 35f, 0f) * run;
                 default: return Vector3.zero;
             }
         }
@@ -194,12 +204,61 @@ namespace Echoborne.Gameplay
             switch (action)
             {
                 case GolemLayout.Approach: way = Path(target.transform.position); break;
-                case GolemLayout.Retreat: way = -dir; break;
-                case GolemLayout.CircleLeft: way = -right; break;
-                case GolemLayout.CircleRight: way = right; break;
+                case GolemLayout.Retreat: way = Slide(-dir); break;
+                case GolemLayout.CircleLeft: way = Slide(-right); break;
+                case GolemLayout.CircleRight: way = Slide(right); break;
                 default: return Vector3.zero;
             }
-            return way == Vector3.zero ? way : (way + Spacing(way)).normalized;
+            if (way == Vector3.zero)
+            {
+                stuck = 0;
+                return way;
+            }
+            way = Unstick(way);
+            return (way + Spacing(way)).normalized;
+        }
+
+        // Yürümek istediği hâlde ~0,6 sn yerinden kıpırdamadıysa 0,6 sn yana sapar (takılma kurtarıcısı, motor katmanı).
+        private Vector3 Unstick(Vector3 way)
+        {
+            Vector3 at = transform.position;
+            float moved = (at - lastWalkFrom).sqrMagnitude;
+            lastWalkFrom = at;
+            if (Time.time < unstickUntil)
+                return unstickWay;
+            stuck = moved < 0.05f * 0.05f ? stuck + 1 : 0;
+            if (stuck < 4)
+                return way;
+            stuck = 0;
+            unstickSign = -unstickSign;
+            Vector3 side = Slide(Quaternion.Euler(0f, 90f * unstickSign, 0f) * way);
+            if (side == Vector3.zero)
+                side = Slide(Quaternion.Euler(0f, -90f * unstickSign, 0f) * way);
+            unstickWay = side == Vector3.zero ? -way : side;
+            unstickUntil = Time.time + 0.6f;
+            return unstickWay;
+        }
+
+        private Vector3 lastWalkFrom, unstickWay;
+        private float unstickUntil;
+        private int stuck, unstickSign = 1;
+
+        // Engel varsa yanından kayar: istenen yöne en yakın açık yön (±100°'ye kadar). Golem engele dayanıp kalıyordu.
+        private Vector3 Slide(Vector3 way)
+        {
+            const float Clear = 1.2f;
+            if (Free(way) >= Clear)
+                return way;
+            for (int step = 1; step <= 5; step++)
+            {
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    Vector3 turned = Quaternion.Euler(0f, sign * step * 20f, 0f) * way;
+                    if (Free(turned) >= Clear)
+                        return turned;
+                }
+            }
+            return Vector3.zero;
         }
 
         // "Yaklaş" aksiyonunun yürüme yönü (yol + öbür golemlerden aralık). Testler motoru beyinsiz sınamak için de kullanır.
@@ -266,7 +325,15 @@ namespace Echoborne.Gameplay
             {
                 golem.AttackRange(k, out slotMin[k], out slotMax[k]);
                 slotCooldown[k] = golem.AttackCooldown01(k);
+                slotDistance[k] = float.NaN;
             }
+            // yere vurma: golem vururken dönmez; pay, gövdenin önündeki çemberin merkezinden ölçülür
+            float offset, radius;
+            golem.SlamReach(out offset, out radius);
+            Vector3 center = to - fwd * offset;
+            slotMin[0] = 0f;
+            slotMax[0] = radius;
+            slotDistance[0] = center.magnitude;
 
             Vector3 vel = lastPlayer != null ? lastPlayer.PlanarVelocity : Vector3.zero;
             WeaponBase weapon = lastPlayer != null ? lastPlayer.Weapons.Current : null;
@@ -280,6 +347,7 @@ namespace Echoborne.Gameplay
                 PlayerHealth = target.Health.Normalized,
                 SlotMin = slotMin,
                 SlotMax = slotMax,
+                SlotDistance = slotDistance,
                 SlotCooldown = slotCooldown,
                 SlotsUsed = used,
                 Busy = golem.IsAttacking,
@@ -294,6 +362,7 @@ namespace Echoborne.Gameplay
                 FreeRight = Free(side),
                 Weapon = weapon == null ? 2 : (weapon is SwordWeapon ? 0 : 1),
             };
+            potential = GolemShaping.Potential(s);
             return GolemObservation.Build(s);
         }
 

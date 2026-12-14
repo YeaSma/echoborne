@@ -319,6 +319,15 @@ namespace Echoborne.Gameplay
             max = slot == 0 ? step.Offset + step.Radius : attacks[slot - 1].HitMax;
         }
 
+        // Sıradaki yere vurmanın çemberi: golemin önüne kayma (m) ve yarıçap. Golem vururken dönmediği için menzil payı
+        // golemin merkezinden değil bu çemberin merkezinden ölçülür (yanında duran oyuncu "menzilde" görünmesin).
+        public void SlamReach(out float offset, out float radius)
+        {
+            SlamStep step = steps[CanChain ? slamIndex + 1 : 0];
+            offset = step.Offset;
+            radius = step.Radius;
+        }
+
         // geçici beynin saldırıya kalktığı uzaklık; hasar alanından dardır (AttackRange'e bakın)
         public bool AttackReaches(int slot, float distance)
         {

@@ -11,6 +11,7 @@ namespace Echoborne.AI
         public float SideSpeed;                    // oyuncu golemin gözünden sağa kayıyorsa artı (m/sn)
         public float OwnHealth, PlayerHealth;      // 0..1
         public float[] SlotMin, SlotMax;           // yuvanın gerçek hasar aralığı (m); yuva yoksa NaN
+        public float[] SlotDistance;               // yuvanın ölçüldüğü uzaklık (yere vurmada çemberin merkezinden); null ya da NaN ise oyuncuya uzaklık
         public float[] SlotCooldown;               // 0 = hazır, 1 = yeni kullanıldı
         public int SlotsUsed;                      // golemin dolu yuva sayısı (1..4)
         public bool Busy, CanChain, Leading;       // saldırının içinde; kombo penceresi; kovalayan lav akıyor
@@ -31,6 +32,7 @@ namespace Echoborne.AI
         public const float FreeScale = 5f;
 
         // Yuvanın menzil payı: aralığın içindeyse en yakın kenara uzaklık eksi, dışındaysa artı; ölçekli ve kırpılmış.
+        // İç sınırı olmayan saldırıda (min 0) yalnız dış kenar sayılır: dipteki oyuncu "kenarda" görünmesin.
         public static float Margin(float distance, float min, float max)
         {
             if (float.IsNaN(min) || float.IsNaN(max))
@@ -38,15 +40,32 @@ namespace Echoborne.AI
             float m;
             if (distance < min) m = min - distance;
             else if (distance > max) m = distance - max;
-            else m = -Math.Min(distance - min, max - distance);
+            else m = min <= 0f ? -(max - distance) : -Math.Min(distance - min, max - distance);
             return Clamp(m / MarginScale, -1f, MarginFar);
+        }
+
+        // yuvanın ölçüldüğü uzaklık
+        public static float SlotRange(in GolemSenses s, int k, float distance)
+        {
+            return s.SlotDistance != null && k < s.SlotDistance.Length && !float.IsNaN(s.SlotDistance[k]) ? s.SlotDistance[k] : distance;
+        }
+
+        // aralığın dışında kalan uzaklık (m); içindeyse 0
+        public static float Outside(float distance, float min, float max)
+        {
+            return distance < min ? min - distance : (distance > max ? distance - max : 0f);
+        }
+
+        public static float Distance(in GolemSenses s)
+        {
+            return (float)Math.Sqrt(s.PlayerRight * s.PlayerRight + s.PlayerForward * s.PlayerForward);
         }
 
         // Her çağrı yeni dizi döndürür: deneyim belleği diziyi kopyalamadan tutar.
         public static float[] Build(in GolemSenses s)
         {
             float[] o = new float[Size];
-            float distance = (float)Math.Sqrt(s.PlayerRight * s.PlayerRight + s.PlayerForward * s.PlayerForward);
+            float distance = Distance(s);
             int i = 0;
             o[i++] = Clamp(s.PlayerRight / Reach, -1.5f, 1.5f);
             o[i++] = Clamp(s.PlayerForward / Reach, -1.5f, 1.5f);
@@ -61,7 +80,7 @@ namespace Echoborne.AI
             for (int k = 0; k < GolemLayout.SlotCount; k++)
             {
                 bool has = k < s.SlotsUsed && s.SlotMin != null && k < s.SlotMin.Length;
-                o[i++] = has ? Margin(distance, s.SlotMin[k], s.SlotMax[k]) : MarginFar;
+                o[i++] = has ? Margin(SlotRange(s, k, distance), s.SlotMin[k], s.SlotMax[k]) : MarginFar;
             }
             for (int k = 0; k < GolemLayout.SlotCount; k++)
             {

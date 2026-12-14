@@ -46,9 +46,25 @@ namespace Echoborne.AI.Tests
         [InlineData(6f, 0f, 4f, 0.4f)]      // dışarıda, 2 m uzak
         [InlineData(0.5f, 1.25f, 7.95f, 0.15f)]   // alt sınırdan yakın: "çok yakın" da artı görünür
         [InlineData(40f, 0f, 4f, 2f)]       // çok uzak kırpılır
+        [InlineData(0.1f, 0f, 4f, -0.78f)]  // iç sınırı yok: dipteki oyuncu kenarda değil, derinde görünür
         public void Menzil_payi_aralik_icinde_eksi_disinda_arti(float d, float min, float max, float expected)
         {
             Assert.Equal(expected, GolemObservation.Margin(d, min, max), 3);
+        }
+
+        [Fact]
+        public void Yere_vurma_payi_cemberin_merkezinden_olculur()
+        {
+            // oyuncu golemin 4 m yanında; çember golemin 1,5 m önünde, yarıçapı 4,4: merkeze uzaklık ~4,27 → içeride ama kenarda
+            GolemSenses s = Senses(0f, slots: 4);
+            s.PlayerRight = 4f;
+            s.PlayerForward = 0f;
+            s.SlotMin = new[] { 0f, 1.25f, 0.8f, 0f };
+            s.SlotMax = new[] { 4.4f, 7.95f, 14f, 18f };
+            s.SlotDistance = new[] { 9f, float.NaN, float.NaN, float.NaN };   // çemberin merkezi arkada kalmış olsun
+            float[] o = GolemObservation.Build(s);
+            Assert.True(o[9] > 0f, "Çemberin dışındaki oyuncu yere vurmada menzil içinde görünmemeli.");
+            Assert.True(o[10] < 0f, "Öbür yuvalar oyuncuya uzaklıktan ölçülür.");
         }
 
         [Fact]
@@ -83,9 +99,44 @@ namespace Echoborne.AI.Tests
         }
     }
 
+    public class GolemShapingTests
+    {
+        private static GolemSenses Senses(float forward, float cooldown0 = 0f)
+        {
+            return new GolemSenses
+            {
+                PlayerForward = forward,
+                SlotMin = new[] { 0f },
+                SlotMax = new[] { 4f },
+                SlotCooldown = new[] { cooldown0 },
+                SlotsUsed = 1,
+            };
+        }
+
+        [Fact]
+        public void Hazir_saldirinin_menziline_uzaklik_eksi_potansiyel()
+        {
+            Assert.Equal(-0.2f, GolemShaping.Potential(Senses(6f)), 4);
+            Assert.Equal(0f, GolemShaping.Potential(Senses(3f)), 4);            // menzilde
+            Assert.Equal(0f, GolemShaping.Potential(Senses(6f, cooldown0: 0.5f)), 4);   // hazır saldırı yok
+        }
+
+        [Fact]
+        public void Gecise_gamma_phi_yeni_eksi_phi_eski_eklenir_bitiste_phi_sifir()
+        {
+            var sink = new GolemTransitionTests.Sink();
+            var t = new GolemTransitions(sink, 0.97f);
+            t.Decide(new[] { 1f }, GolemLayout.Approach, DecisionKind.Move, potential: -0.5f);
+            t.Decide(new[] { 2f }, GolemLayout.Approach, DecisionKind.Move, potential: -0.2f);
+            Assert.Equal(0.97f * -0.2f + 0.5f, sink.All[0].r, 4);
+            t.Die(new[] { 3f });
+            Assert.Equal(0.2f, sink.All[1].r, 4);
+        }
+    }
+
     public class GolemTransitionTests
     {
-        private sealed class Sink : IExperienceSink
+        internal sealed class Sink : IExperienceSink
         {
             public readonly List<(float[] s, int a, float r, float[] s2, bool done)> All = new List<(float[], int, float, float[], bool)>();
             public void Remember(float[] s, int a, float r, float[] s2, bool done) { All.Add((s, a, r, s2, done)); }

@@ -79,6 +79,7 @@ namespace Echoborne.Tests
                 yield return Episode(Stage.A, 2f, Seed + round++);
                 yield return Episode(Stage.B, 4f, Seed + round++);
                 yield return Episode(Stage.C, 4f, Seed + round++);
+                yield return Episode(Stage.C, 4f, Seed + round++);   // C bölümleri kısa kalıyordu (bot boss'u 1–2 dk'da öldürüyordu)
                 GolemBrainHub.SaveNow();
                 File.Copy(model, Path.Combine(Out, "golem_" + Mathf.RoundToInt(trainedMinutes) + "dk.bytes"), true);
             }
@@ -100,8 +101,15 @@ namespace Echoborne.Tests
             bool[] policies = Environment.GetEnvironmentVariable("ECHO_ONLY_TRAINED") == "1" ? new[] { true } : new[] { true, false };
             foreach (bool trained in policies)
             {
-                foreach (Stage stage in new[] { Stage.A, Stage.B, Stage.C })
+                // karışık bot üç aşamada; ayrıca Emre'nin gördüğü durumlar: yerinde duran ve 3–6 m'de bekleyen oyuncu
+                var cases = new (Stage stage, TrainerBot.Style? style)[]
                 {
+                    (Stage.A, null), (Stage.B, null), (Stage.C, null),
+                    (Stage.A, TrainerBot.Style.Stand), (Stage.A, TrainerBot.Style.Hold), (Stage.B, TrainerBot.Style.Hold),
+                };
+                foreach (var c in cases)
+                {
+                    Stage stage = c.stage;
                     GolemBrainHub.Reset(AiMode.Untrained);
                     GolemBrainHub.Learn = false;
                     if (trained)
@@ -116,12 +124,13 @@ namespace Echoborne.Tests
                     }
                     float start = trainedMinutes;
                     for (int i = 0; trainedMinutes - start < minutes; i++)
-                        yield return Episode(stage, Mathf.Min(3f, minutes), 1000 + i, log: false);   // iki politika aynı bot tohumlarıyla
+                        yield return Episode(stage, Mathf.Min(3f, minutes), 1000 + i, log: false, style: c.style);   // iki politika aynı bot tohumlarıyla
                     BrainStats s = GolemBrainHub.Stats;
                     float dk = trainedMinutes - start;
                     int casts = s.TotalCasts, hits = s.TotalHits, wasted = 0;
                     foreach (int w in s.Wasted) wasted += w;
-                    report.Append(trained ? "egitimli" : "rastgele").Append(',').Append(stage).Append(',')
+                    report.Append(trained ? "egitimli" : "rastgele").Append(',').Append(stage)
+                        .Append(c.style.HasValue ? "-" + c.style.Value : "").Append(',')
                         .Append(F(dk)).Append(',').Append(F(s.DamageDealt / Mathf.Max(0.01f, dk))).Append(',')
                         .Append(casts).Append(',').Append(hits).Append(',').Append(F(hits / Mathf.Max(1f, casts))).Append(',')
                         .Append(F(wasted / Mathf.Max(1f, s.Decisions)));
@@ -138,7 +147,7 @@ namespace Echoborne.Tests
         private static string F(float v) { return v.ToString("0.###", CultureInfo.InvariantCulture); }
 
         // Bir bölüm: sahneyi baştan yükler, bot oyuncuyu sürer, süre dolunca ya da oda temizlenince biter.
-        private IEnumerator Episode(Stage stage, float minutes, int seed, bool log = true)
+        private IEnumerator Episode(Stage stage, float minutes, int seed, bool log = true, TrainerBot.Style? style = null)
         {
             Time.captureDeltaTime = 0f;
             yield return SceneManager.LoadSceneAsync(stage == Stage.A ? "Arena" : "Oda2", LoadSceneMode.Single);
@@ -149,6 +158,14 @@ namespace Echoborne.Tests
             player.SetInput(player.gameObject.AddComponent<ScriptedPlayerInput>());
             bot = player.gameObject.AddComponent<TrainerBot>();
             bot.Seed = seed;
+            bot.DodgeChance = 0.15f + 0.35f * (float)new System.Random(seed * 7919).NextDouble();   // insan her saldırıdan kaçmaz
+            if (style.HasValue)
+            {
+                bot.Mixed = false;
+                bot.Fixed = style.Value;
+            }
+            if (log && stage == Stage.C && seed % 2 == 0)
+                bot.Attacks = false;   // boss ölmesin, bölüm boyunca öğrensin
             if (stage == Stage.A)
                 bot.DistantWeight = 0f;   // A'nın tek saldırısı yakın: kaçan oyuncu ona "yere vurma işe yaramaz" öğretir
             else
