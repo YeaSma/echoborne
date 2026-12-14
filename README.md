@@ -20,15 +20,18 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 | Sağ tık | Beceri |
 | Boşluk | Atılma |
 | Q | Silah değiştir |
+| E | Etkileşim (sandık, kapı, köylüyle konuşma) |
 
 ## Varlıklar ve kaynaklar
 - **Duvarlar, meşale, mangallı sütun:** [Forma/Sculta](https://github.com/wrong-nebula/sculta) ile koddan modellendi. Kaynak `ArtSource/Forma/` (duvar modülleri `duvar_uret.py` ile tohumdan üretilir), çıktı GLB olarak `Assets/Art/Forma/`, Unity'ye glTFast ile alınır. Renkler Unity'de malzeme adına göre atanır.
 - **Zemin dokusu, kayalar, su birikintileri, paçavralar:** Editor'da koddan üretilir (`Assets/Editor/Art/ArtGen.cs`), çıktısı `Assets/Art/Generated/`.
 - **Taş golemler (Oda 1'in golemi, Oda 2'nin mobu ve boss'u, yedek kor golemi):** [Meshy](https://www.meshy.ai) ile yapay zekâ kullanılarak üretildi (konsept görseli, görüntüden 3D model, iskelet ve animasyonlar). Taşlar ayrı parçalara bölünüp `Assets/Art/Meshy/` altına GLB olarak alındı (`GolemA`, `MobB`, `BossC`, `GolemKor`); prefablar `Assets/Editor/Art/DungeonKit.GolemKor.cs` ile kurulur. Mobun yere saplanma hareketi (`Sapla`) ve lav topu, hüzme gibi saldırı parçaları koddan üretildi (`DungeonKit.Saldirilar.cs`).
 - **Oyuncu ve yadigâr kılıç:** [Meshy](https://www.meshy.ai) ile yapay zekâ kullanılarak üretildi (konsept görseli, 3D model, iskelet, animasyonlar). Klipler tek `Oyuncu.glb` içinde birleştirildi; gövde `Assets/Editor/Art/DungeonKit.Oyuncu.cs` ile prefab olarak kurulur, hareketleri `PlayerBody` oynatır. Savuruş izi koddan çizilir (`SwordTrail`).
+- **Köy (akı kayası, dükkân, ağaçlar, dört köylü):** [Meshy](https://www.meshy.ai) ile yapay zekâ kullanılarak üretildi (konsept görseli, 3D model; köylülerde iskelet ve klipler). Dokular GLB'den ayrılıp `Assets/Art/Meshy/*_Renk.png` olarak sıkıştırılır. Kayanın lav eşi aynı modelin yeniden boyanmış dokusudur. Zemin, çim, çit, ocak, kuyu, masa ve küçük eşya koddan kurulur (`DungeonKit.Koy.cs`, yerleşim `KoyEnvironment.cs`).
+- **Diyaloglar:** metinler `Assets/Resources/Dialogue/diyaloglar.json`, portreler aynı köylülerin konsept görsellerinden. Kuralları (`DialogueBook`) CI'da sınanır.
 - **Sesler ve müzik:** hazır örnek kullanılmadı, yapay zekâ yardımıyla koddan sentezlendi. Müzik aynı anda çalan üç katmandır (keşif, savaş, boss); `GameSound` duruma göre kısıp açar.
 - **Arka plan (kaya çukuru, kristaller, zincirler) ve yedek golem:** Editor'da koddan üretilir (`DungeonKit.Backdrop.cs`, `DungeonKit.Golem.cs`).
-- Sahneler `Echoborne > Arena sahnesini kur` ve `Echoborne > Oda 2 sahnesini kur` menüleriyle baştan kurulur. Yalnız oyuncunun görünüşü değiştiyse `Echoborne > Oyuncu modelini kur`, yalnız saldırı ayarı değiştiyse `Echoborne > Oda 2 düşmanlarını kur` yeter.
+- Sahneler `Echoborne > Arena sahnesini kur` ve `Echoborne > Oda 2 sahnesini kur` menüleriyle, köy `Echoborne > Köy sahnesini kur` ile baştan kurulur. Yalnız oyuncunun görünüşü değiştiyse `Echoborne > Oyuncu modelini kur`, yalnız saldırı ayarı değiştiyse `Echoborne > Oda 2 düşmanlarını kur` yeter.
 
 ## Testleri yerelde çalıştırma
 ```
