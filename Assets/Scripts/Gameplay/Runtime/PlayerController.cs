@@ -45,7 +45,7 @@ namespace Echoborne.Gameplay
         public Damageable Health { get { return health; } }
         public bool RestartsRun { get; set; }      // ölünce ilk odaya döner; yalnız insan oyuncuda, bot yerinde yeniden doğar
         public bool Frozen { get; set; }           // oda değişirken: girişe bakmaz, hasar almaz
-        public bool InteractPressed { get { return !Frozen && !health.IsDead && input != null && input.InteractPressed; } }
+        public bool InteractPressed { get { return !Frozen && !GameFreeze.BlocksInput && !health.IsDead && input != null && input.InteractPressed; } }
 
         private void Awake()
         {
@@ -87,6 +87,8 @@ namespace Echoborne.Gameplay
 
         private void Update()
         {
+            if (GameFreeze.BlocksInput)
+                return;   // oyun durmuş ya da tam bu karede yürümeye başladı
             float now = Time.time;
 
             if (health.IsDead)

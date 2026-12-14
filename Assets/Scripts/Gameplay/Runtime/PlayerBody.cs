@@ -47,6 +47,7 @@ namespace Echoborne.Gameplay
         private float rollYaw;
         private float lastStep;          // yürüyüş klibinin geçen karedeki evresi (0..1)
         private BowWeapon shooter;
+        private Quaternion[] twisted;    // belin son burkulmuş hâli
 
         public string BaseClip { get { return baseClip; } }
         public int Swing { get { return swing; } }
@@ -75,6 +76,7 @@ namespace Echoborne.Gameplay
                 Manual(Upper(i), UpperLayer);
             }
             yaw = transform.eulerAngles.y;
+            twisted = new Quaternion[spine.Length];
             trail.Emitting = false;
             Base("Bekle", 0f);
         }
@@ -146,6 +148,8 @@ namespace Echoborne.Gameplay
 
         private void Update()
         {
+            if (Time.deltaTime <= 0f)
+                return;   // oyun durdu: poz donar
             float now = Time.time;
             bool dead = player.Health.IsDead;
             if (dead != wasDead)
@@ -280,8 +284,16 @@ namespace Echoborne.Gameplay
         {
             if (Mathf.Abs(twist) < 0.1f || spine.Length == 0)
                 return;
-            foreach (Transform bone in spine)
-                bone.Rotate(Vector3.up, twist / spine.Length, Space.World);
+            // donmuşken Animation kemikleri yeniden yazmayabilir: burkulma üst üste binmesin, son poz geri konur
+            bool frozen = Time.deltaTime <= 0f;
+            for (int i = 0; i < spine.Length; i++)
+            {
+                if (frozen)
+                    spine[i].localRotation = twisted[i];
+                else
+                    spine[i].Rotate(Vector3.up, twist / spine.Length, Space.World);
+                twisted[i] = spine[i].localRotation;
+            }
         }
     }
 }

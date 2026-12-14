@@ -58,6 +58,13 @@ namespace Echoborne.Gameplay
         {
             if (target == null)
                 return;
+            if (Time.deltaTime <= 0f)
+            {
+                // oyun durdu: kamera yerinde kalır (SmoothDamp sıfır sürede hızı NaN yapar)
+                transform.position += shakeOffset;
+                shaken = true;
+                return;
+            }
 
             CameraFrame frame = ComputeFrame();
             EngagedCount = frame.EngagedCount;
