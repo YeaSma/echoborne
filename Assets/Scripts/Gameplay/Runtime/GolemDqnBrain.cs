@@ -146,6 +146,12 @@ namespace Echoborne.Gameplay
                 {
                     kind = DecisionKind.Wasted;
                     GolemBrainHub.Stats.Wasted[slot]++;
+                    // boşa giden saldırı "yürümeye devam" olmasın: önceki yürüyüş komutu sürerse ağ bunu ucuz hareket diye kullanıyordu
+                    if (!leading && !chain)
+                    {
+                        golem.Move(Vector3.zero);
+                        golem.Face(dir);
+                    }
                 }
             }
             else if (leading)

@@ -93,8 +93,12 @@ namespace Echoborne.Tests
             Directory.CreateDirectory(Out);
             string model = Environment.GetEnvironmentVariable("ECHO_MODEL") ?? Path.Combine(Out, "golem.bytes");
             float minutes = Env("ECHO_MEASURE_MINUTES", 6f);
-            var report = new StringBuilder("politika,asama,oyun_dk,hasar_dk,saldiri,isabetli,isabet_orani,bosa_orani\n");
-            foreach (bool trained in new[] { true, false })
+            var report = new StringBuilder("politika,asama,oyun_dk,hasar_dk,saldiri,isabetli,isabet_orani,bosa_orani");
+            for (int k = 0; k < GolemLayout.SlotCount; k++)
+                report.Append(",y").Append(k).Append("_secim,y").Append(k).Append("_basladi,y").Append(k).Append("_isabet,y").Append(k).Append("_bosa");
+            report.Append('\n');
+            bool[] policies = Environment.GetEnvironmentVariable("ECHO_ONLY_TRAINED") == "1" ? new[] { true } : new[] { true, false };
+            foreach (bool trained in policies)
             {
                 foreach (Stage stage in new[] { Stage.A, Stage.B, Stage.C })
                 {
@@ -120,7 +124,11 @@ namespace Echoborne.Tests
                     report.Append(trained ? "egitimli" : "rastgele").Append(',').Append(stage).Append(',')
                         .Append(F(dk)).Append(',').Append(F(s.DamageDealt / Mathf.Max(0.01f, dk))).Append(',')
                         .Append(casts).Append(',').Append(hits).Append(',').Append(F(hits / Mathf.Max(1f, casts))).Append(',')
-                        .Append(F(wasted / Mathf.Max(1f, s.Decisions))).Append('\n');
+                        .Append(F(wasted / Mathf.Max(1f, s.Decisions)));
+                    for (int k = 0; k < GolemLayout.SlotCount; k++)
+                        report.Append(',').Append(s.Chosen[GolemLayout.ActionOf(k)]).Append(',').Append(s.Casts[k])
+                            .Append(',').Append(s.HitCasts[k]).Append(',').Append(s.Wasted[k]);
+                    report.Append('\n');
                 }
             }
             File.WriteAllText(Path.Combine(Out, "olcum.csv"), report.ToString(), new UTF8Encoding(false));
@@ -143,6 +151,15 @@ namespace Echoborne.Tests
             bot.Seed = seed;
             if (stage == Stage.A)
                 bot.DistantWeight = 0f;   // A'nın tek saldırısı yakın: kaçan oyuncu ona "yere vurma işe yaramaz" öğretir
+            else
+                bot.DistantWeight = Env("ECHO_DISTANT", 0.8f);   // B ve C'nin uzak saldırıları ancak uzak oyuncuyla öğrenilir
+            // yeni kit ilk kez gelince keşif yeniden açılır: A'dan kalan düşük ε ile yeni yuvalar hiç denenmiyordu
+            if (log && !seen[(int)stage])
+            {
+                seen[(int)stage] = true;
+                if (stage != Stage.A)
+                    GolemBrainHub.Agent.epsilon = Mathf.Max(GolemBrainHub.Agent.epsilon, Env("ECHO_REEXPLORE", 0.6f));
+            }
             deaths = 0;
             idle = 0f;
             player.Health.Died += CountDeath;
@@ -186,6 +203,7 @@ namespace Echoborne.Tests
                 Log(stage, played);
         }
 
+        private readonly bool[] seen = new bool[3];
         private int deaths;
         private float idle;   // oyuncu ölü ya da savaşan golem yok: eğitime yaramayan süre
 
