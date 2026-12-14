@@ -608,6 +608,7 @@ namespace Echoborne.Gameplay
             {
                 Phase = GolemPhase.Gathering;
                 phaseStart = Time.time;
+                GameSound.Play(Sfx.GolemToplan, transform.position, 1.5f / gatherTime);   // ses 1,5 sn'lik toplanmaya göre
                 body.enabled = true; // uykudan kalkan golemde kapalıydı
             }
         }
@@ -753,9 +754,13 @@ namespace Echoborne.Gameplay
 
         private const float MaxHeadBend = 38f;
 
+        // iri golemin sesi kalındır: A 0,94, C 0,76
+        private float Heavy { get { return Mathf.Clamp(1.2f - 0.25f * chestHeight, 0.65f, 1f); } }
+
         // alan vuruşu: yumruğun indiği noktanın çevresindeki herkes (SlamArea)
         private void Strike()
         {
+            GameSound.Play(Sfx.GolemVur, transform.position, Heavy);
             Vector3 origin = transform.position;
             System.Numerics.Vector2 pos = new System.Numerics.Vector2(origin.x, origin.z);
             System.Numerics.Vector2 fwd = new System.Numerics.Vector2(transform.forward.x, transform.forward.z);
@@ -802,6 +807,7 @@ namespace Echoborne.Gameplay
         {
             Phase = GolemPhase.Dying;
             phaseStart = Time.time;
+            GameSound.Play(Sfx.GolemDagil, transform.position, Heavy);
             ShowSlamMark(false);
             bool wasAttacking = IsAttacking;
             slamStartedAt = -1f;

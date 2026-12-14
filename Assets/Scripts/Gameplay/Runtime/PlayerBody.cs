@@ -41,6 +41,7 @@ namespace Echoborne.Gameplay
         private bool spinning;
         private float swingAt, rollAt = -1f, hitAt = -1f, deadAt;
         private float rollYaw;
+        private float lastStep;          // yürüyüş klibinin geçen karedeki evresi (0..1)
 
         public string BaseClip { get { return baseClip; } }
         public int Swing { get { return swing; } }
@@ -103,10 +104,14 @@ namespace Echoborne.Gameplay
             rollAt = -1f;
             hitAt = -1f;
             trail.Clear();
+            GameSound.Play(skill ? Sfx.Don : swing == 0 ? Sfx.Savur1 : swing == 1 ? Sfx.Savur2 : Sfx.Savur3, transform.position);
+            if (sword.LastHitCount > 0)
+                GameSound.Play(Sfx.Isabet, transform.position + transform.forward);
         }
 
         private void OnDamaged(float amount, Vector3 source)
         {
+            GameSound.Play(Sfx.Darbe, transform.position);
             if (swing < 0 && rollAt < 0f)
                 hitAt = Time.time;
         }
@@ -139,6 +144,8 @@ namespace Echoborne.Gameplay
                 swing = -1;
                 rollAt = hitAt = -1f;
                 StopUpper(0.1f);
+                if (dead)
+                    GameSound.Play(Sfx.Olum, transform.position);
                 yaw = player.transform.eulerAngles.y;
             }
             if (dead)
@@ -159,6 +166,7 @@ namespace Echoborne.Gameplay
             if (player.IsDashing && !wasDashing && speed > 0.01f)
             {
                 rollAt = now;
+                GameSound.Play(Sfx.Yuvarlan, transform.position);
                 rollYaw = Mathf.Atan2(v.x, v.z) * Mathf.Rad2Deg;
                 swing = -1;
                 hitAt = -1f;
@@ -240,6 +248,11 @@ namespace Echoborne.Gameplay
                 string clip = run ? "Kos" : "Yuru";
                 anim[clip].speed = speed / (run ? runGround : walkGround) * (backward ? -1f : 1f);
                 Base(clip, 0.1f);
+                // ayak 0,27 ve 0,77'de yere basar (iki klipte de)
+                float step = anim[clip].normalizedTime;
+                if (StepPhase.Crossed(lastStep, step, 0.27f) || StepPhase.Crossed(lastStep, step, 0.77f))
+                    GameSound.Play(Sfx.Adim, transform.position);
+                lastStep = step;
             }
             else
                 Base(swing >= 0 ? Full(swing) : "Bekle", swing >= 0 ? 0.04f : 0.15f);

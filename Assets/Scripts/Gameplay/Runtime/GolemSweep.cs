@@ -13,13 +13,13 @@ namespace Echoborne.Gameplay
         [SerializeField] private float clipBack = 0.36f, clipFront = 0.57f, clipAcross = 0.7f, clipEnd = 1.3f; // kol geride, önde, öbür yanda
         [SerializeField] private Transform mark;
 
-        private bool struck;
+        private bool struck, sounded;
 
         public override float HitMax { get { return radius; } }
 
         protected override void OnBegin()
         {
-            struck = false;
+            struck = sounded = false;
             mark.gameObject.SetActive(true);
         }
 
@@ -30,6 +30,11 @@ namespace Echoborne.Gameplay
                 : t < done ? Along(t, windup, done, clipBack, clipAcross)
                 : Along(t, done, done + recover, clipAcross, clipEnd);
             golem.Pose(clip, clipTime);
+            if (!sounded && t >= windup - 0.15f)
+            {
+                sounded = true;
+                GameSound.Play(Sfx.GolemSavur, transform.position);
+            }
             if (!struck && clipTime >= clipFront)
             {
                 struck = true;

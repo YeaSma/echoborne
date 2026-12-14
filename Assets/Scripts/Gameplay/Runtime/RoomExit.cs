@@ -74,12 +74,18 @@ namespace Echoborne.Gameplay
                 case ExitState.ChestReady:
                     prompt = atChest ? "E: sandığı aç" : atGate ? "Kapı kilitli, anahtar sandıkta" : "Sandığın kilidi açıldı";
                     if (atChest && player.InteractPressed && flow.TakeKey())
+                    {
                         chestAt = Time.time;
+                        GameSound.Play(Sfx.Sandik, chest.position);
+                    }
                     break;
                 case ExitState.HasKey:
                     prompt = atGate ? "E: kapıyı aç" : "Anahtar sende";
                     if (atGate && player.InteractPressed && flow.OpenGate())
+                    {
                         gateAt = Time.time;
+                        GameSound.Play(Sfx.Kapi, gateClosed);
+                    }
                     break;
                 case ExitState.GateOpen:
                     if (player.transform.position.x > leaveX && flow.Leave())
