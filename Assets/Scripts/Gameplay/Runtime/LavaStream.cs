@@ -58,6 +58,7 @@ namespace Echoborne.Gameplay
             s.Aim = aim;
             s.Chase(1000f);
             s.mark.gameObject.SetActive(true);
+            GameSound.Play(Sfx.LavSarj, s.transform.position, 1f / charge);
             return s;
         }
 
@@ -87,6 +88,7 @@ namespace Echoborne.Gameplay
                 return;
             }
             bool pouring = Pouring;
+            GameSound.Loop(this, Sfx.LavHuzme, pouring, Front);
             if (beam.gameObject.activeSelf != pouring)
             {
                 beam.gameObject.SetActive(pouring);
@@ -129,7 +131,11 @@ namespace Echoborne.Gameplay
             cast.Release();
         }
 
-        private void OnDestroy() { Release(); }
+        private void OnDestroy()
+        {
+            GameSound.Loop(this, Sfx.LavHuzme, false, Vector3.zero);
+            Release();
+        }
 
         private bool Burns(NVector2 p, float now)
         {

@@ -75,6 +75,7 @@ namespace Echoborne.Gameplay
                 from = muzzle != null ? muzzle.position : to + Vector3.up * 2f;
                 ball.gameObject.SetActive(true);
                 ball.position = from;
+                GameSound.Play(Sfx.LavFirlat, from);
                 trail.Clear();
                 trail.Play();
             }
@@ -94,6 +95,7 @@ namespace Echoborne.Gameplay
         private void Land()
         {
             landedAt = Time.time;
+            GameSound.Play(Sfx.LavDus, to);
             mark.gameObject.SetActive(false);
             ball.GetComponent<Renderer>().enabled = false;
             trail.Stop(true, ParticleSystemStopBehavior.StopEmitting);

@@ -24,7 +24,7 @@ namespace Echoborne.Gameplay
         private Vector3[] closedAt;
         private PlayerController player;
         private float changedAt;
-        private bool bossDead;
+        private bool bossDead, collapsing;
         private float exitIntensity;
 
         public PassageState State { get { return passage.State; } }
@@ -62,6 +62,7 @@ namespace Echoborne.Gameplay
                 if (State == PassageState.Closed)
                 {
                     blocker.enabled = true;
+                    GameSound.Play(Sfx.Kaya, blocker.transform.position);
                     player.SetSpawn(entry, player.transform.rotation);
                     spawner.Hold = false;
                 }
@@ -92,6 +93,11 @@ namespace Echoborne.Gameplay
         {
             if (t < 0f)
                 return;
+            if (!collapsing)
+            {
+                collapsing = true;
+                GameSound.Play(Sfx.Kaya, blocker.transform.position, 0.85f);
+            }
             bool done = true;
             for (int i = 0; i < rocks.Length; i++)
             {
