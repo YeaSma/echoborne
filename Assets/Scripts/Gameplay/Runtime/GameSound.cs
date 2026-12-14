@@ -13,7 +13,7 @@ namespace Echoborne.Gameplay
     }
 
     // Oyunun bütün sesi. Kendini kurar, sahnelerde nesnesi yoktur; oda değişince de yaşar ki müzik kesilmesin.
-    // Sesler Resources/Audio'da, koddan sentezlendi. Grafiksiz koşuda (eğitim, test) kapalıdır; Play o zaman hiçbir şey yapmaz.
+    // Sesler Resources/Audio'da. Grafiksiz koşuda (eğitim, test) kapalıdır; Play o zaman hiçbir şey yapmaz.
     public class GameSound : MonoBehaviour
     {
         private const int Voices = 20;

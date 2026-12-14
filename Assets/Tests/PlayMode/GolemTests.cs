@@ -81,8 +81,8 @@ namespace Echoborne.Tests
         {
             Damageable hp = player.Health;
             Golem g = spawner.SpawnAt(player.transform.position + new Vector3(0f, 0f, 8f));
+            g.GetComponent<GolemDqnBrain>().enabled = false;   // uyanmadan: rastgele beyin uyandığı karede vurup testin vuruşunu harcayabiliyordu
             yield return WaitUntilActive(g);
-            g.GetComponent<GolemDqnBrain>().enabled = false;
             g.Move(Vector3.zero);
             g.Face(Vector3.zero);
 
