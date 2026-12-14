@@ -13,6 +13,20 @@ namespace Echoborne.Gameplay
 
         public string Message { get; set; }   // ekranın ortasında geçici yazı
 
+        // GEÇİCİ: ana menü gelene kadar F1 yapay zekâ modunu değiştirir (eğitimsiz ↔ eğitimli). Golemler sıradaki kararda yeni ağa geçer.
+        private void Update()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || !kb.f1Key.wasPressedThisFrame)
+                return;
+            GolemBrainHub.Mode = GolemBrainHub.Mode == Echoborne.AI.AiMode.Trained ? Echoborne.AI.AiMode.Untrained : Echoborne.AI.AiMode.Trained;
+            Message = "Yapay zekâ: " + (GolemBrainHub.Mode == Echoborne.AI.AiMode.Trained ? "eğitimli (" + GolemBrainHub.Agent.epsilon.ToString("0.00") + ")" : "eğitimsiz");
+            CancelInvoke(nameof(ClearMessage));
+            Invoke(nameof(ClearMessage), 2f);
+        }
+
+        private void ClearMessage() { Message = null; }
+
         private void OnGUI()
         {
             if (player == null)
@@ -32,7 +46,7 @@ namespace Echoborne.Gameplay
                 "  (" + (player.Weapons.CurrentIndex + 1) + "/" + player.Weapons.Count + ")\n" +
                 "Beceri: " + Ready(weapon != null ? weapon.SkillCooldown01 : 0f) +
                 "   Atılma: " + Ready(player.DashCooldown01) + "\n\n" +
-                "WASD yürü · fare nişan · sol tık saldırı · sağ tık beceri · boşluk atılma · Q silah\n" +
+                "WASD yürü · fare nişan · sol tık saldırı · sağ tık beceri · boşluk atılma · Q silah · F1 yapay zekâ modu\n" +
                 GolemBrainHub.Summary();
 
             GUI.Label(new Rect(16, 12, 900, 170), text, style);
