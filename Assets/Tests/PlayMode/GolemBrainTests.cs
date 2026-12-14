@@ -100,6 +100,22 @@ namespace Echoborne.Tests
         }
 
         [UnityTest]
+        public IEnumerator Egitimli_mod_gomulu_modelle_baslar_egitimsiz_mod_rastgele_baslar()
+        {
+            // cihazda kayıt yokken eğitimli mod gömülü modeli yükler (keşfi düşük), eğitimsiz mod hiçbir modeli okumaz
+            GolemBrainHub.SavePathOverride = Path.Combine(Application.temporaryCachePath, "yok", "golem.bytes");
+            GolemBrainHub.Reset(AiMode.Trained);
+            Assert.IsTrue(GolemBrainHub.HasEmbeddedModel, "Oyuna gömülü model yok (Assets/Resources/AI/golem.bytes).");
+            DQNAgent trained = GolemBrainHub.Agent;   // ağ ilk erişimde kurulur ve yüklenir
+            Assert.AreEqual("gömülü model", GolemBrainHub.LoadedFrom);
+            Assert.Less(trained.epsilon, 0.5f);
+            GolemBrainHub.Reset(AiMode.Untrained);
+            Assert.AreEqual(1f, GolemBrainHub.Agent.epsilon);
+            Assert.AreEqual("yeni (rastgele)", GolemBrainHub.LoadedFrom);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Egitimsiz_mod_kendi_klasorune_yazar_kayit_yuklenebilir()
         {
             spawner.AutoRun = true;
