@@ -1677,10 +1677,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 4195227361556261112}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 15b603c42f2fc5b46947b6d971b5e07d, type: 3}
+  m_Script: {fileID: 11500000, guid: 908e5f5c155fd9d419da0e285ca3a9ed, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.GolemChaseBrain
-  thinkInterval: 0.2
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.GolemDqnBrain
+  thinkInterval: 0.15
 --- !u!1 &4430888651075330538
 GameObject:
   m_ObjectHideFlags: 0

@@ -19,7 +19,7 @@ namespace Echoborne.Gameplay
     // Taşlardan oluşan küçük düşman. Doğuşu ve ölümü kendi animasyonudur:
     //  - Uyarı: çevreye saçılmış taşlar titrer, koru yanmaya başlar, çekirdek yerden yükselir (yerde halka yok).
     //  - Toplanma: taşlar dağılmanın tersi bir hareketle kalkıp yuvalarına oturur; bu sürede hasar almaz.
-    //  - Savaş: kararları bir beyinden alır (Move, Face, TryAttack). Şimdilik GolemChaseBrain; ileride DQN.
+    //  - Savaş: kararları bir beyinden alır (Move, Face, TryAttack). GolemDqnBrain: kararların hepsini ortak DQN ağı verir.
     //    Saldırı yuvaları: 0 yere vurma (burada; boss'ta peş peşe üç vuruş), sonrakiler gövdedeki GolemAttack bileşenleri.
     //  - Ölüm: taşlar dağılır, sekip durur, yere gömülür; golem silinir.
     [RequireComponent(typeof(CharacterController))]

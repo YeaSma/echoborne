@@ -195,7 +195,7 @@ namespace Echoborne.EditorTools
             SetFollowUps(golem, root, spec);
             if (spec.Attacks != null)
                 spec.Attacks(root, spec);
-            root.AddComponent<GolemChaseBrain>();
+            root.AddComponent<GolemDqnBrain>();
 
             Directory.CreateDirectory(Path.GetDirectoryName(spec.PrefabPath));
             GameObject asset = PrefabUtility.SaveAsPrefabAsset(root, spec.PrefabPath);

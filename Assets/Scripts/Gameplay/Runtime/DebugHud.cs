@@ -32,9 +32,10 @@ namespace Echoborne.Gameplay
                 "  (" + (player.Weapons.CurrentIndex + 1) + "/" + player.Weapons.Count + ")\n" +
                 "Beceri: " + Ready(weapon != null ? weapon.SkillCooldown01 : 0f) +
                 "   Atılma: " + Ready(player.DashCooldown01) + "\n\n" +
-                "WASD yürü · fare nişan · sol tık saldırı · sağ tık beceri · boşluk atılma · Q silah";
+                "WASD yürü · fare nişan · sol tık saldırı · sağ tık beceri · boşluk atılma · Q silah\n" +
+                GolemBrainHub.Summary();
 
-            GUI.Label(new Rect(16, 12, 900, 140), text, style);
+            GUI.Label(new Rect(16, 12, 900, 170), text, style);
 
             if (string.IsNullOrEmpty(Message))
                 return;
