@@ -91,7 +91,10 @@ namespace Echoborne.Tests
             bot.Move = new Vector2(-1f, 0.45f);
             yield return new WaitForSeconds(1.5f);
             bot.Move = Vector2.zero;
-            Assert.Greater(player.transform.position.x, -13f, "Oyuncu katlı kayanın dibindeki göle girdi.");
+            // tam karşıdan gelince engelin ucunda durabilir ya da çevresinden kayabilir: önemli olan göle uzaklığı
+            Vector3 lake = GameObject.Find("Sinir (dip golu)").transform.position - player.transform.position;
+            lake.y = 0f;
+            Assert.Greater(lake.magnitude, 1.5f, "Oyuncu katlı kayanın dibindeki göle girdi.");
         }
 
         private IEnumerator Teleport(Vector3 p)

@@ -22,14 +22,11 @@ namespace Echoborne.EditorTools
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            Material cloth = Mat("Oyuncu", new Color(0.28f, 0.33f, 0.30f));
-            Material scarf = Mat("KizilAtki", new Color(0.62f, 0.12f, 0.10f));
-            Material steel = Mat("Celik", new Color(0.78f, 0.80f, 0.84f), 0.85f, 0.75f);
             Material dummyMat = Mat("Manken", new Color(0.55f, 0.42f, 0.26f));
 
             // zemin, duvarlar, dekor, ışık, sis ve post-process
             ArenaEnvironment.Build();
-            GameObject player = BuildPlayer(cloth, scarf, steel);
+            GameObject player = BuildPlayer();
             BuildDummy("Manken A", new Vector3(-2.5f, 0f, 3f), dummyMat);
             BuildDummy("Manken B", new Vector3(3.5f, 0f, 6f), dummyMat);
             BuildGolemSpawner();
@@ -76,7 +73,7 @@ namespace Echoborne.EditorTools
 
         // ---------------- parçalar ----------------
 
-        internal static GameObject BuildPlayer(Material cloth, Material scarf, Material steel)
+        internal static GameObject BuildPlayer()
         {
             GameObject player = new GameObject("Oyuncu");
             player.tag = "Player";
@@ -87,14 +84,6 @@ namespace Echoborne.EditorTools
             cc.radius = 0.4f;
             cc.center = new Vector3(0f, 0.9f, 0f);
 
-            // görünüş: gövde, kapüşon, atkı; yüz yönünü belli eden atkı ucu
-            GameObject visual = new GameObject("Gorunus");
-            visual.transform.SetParent(player.transform, false);
-            Part(visual, PrimitiveType.Capsule, "Govde", new Vector3(0f, 0.85f, 0f), new Vector3(0.75f, 0.8f, 0.75f), cloth);
-            Part(visual, PrimitiveType.Sphere, "Kapusun", new Vector3(0f, 1.72f, -0.02f), new Vector3(0.62f, 0.58f, 0.66f), cloth);
-            Part(visual, PrimitiveType.Cube, "Atki", new Vector3(0f, 1.38f, 0f), new Vector3(0.7f, 0.14f, 0.7f), scarf);
-            Part(visual, PrimitiveType.Cube, "Atki Ucu", new Vector3(0.18f, 1.2f, -0.38f), new Vector3(0.16f, 0.4f, 0.06f), scarf);
-
             Damageable dmg = player.AddComponent<Damageable>();
             SetField(dmg, "team", Team.Player);
             SetField(dmg, "maxHealth", 100f);
@@ -103,23 +92,10 @@ namespace Echoborne.EditorTools
             PlayerWeapons weapons = player.AddComponent<PlayerWeapons>();
             player.AddComponent<PlayerController>();
 
-            // yadigâr kılıç: döndürme ekseni oyuncunun ortasında, bıçak öne doğru
             GameObject swordGo = new GameObject("Yadigar Kilic");
             swordGo.transform.SetParent(player.transform, false);
             SwordWeapon sword = swordGo.AddComponent<SwordWeapon>();
-
-            GameObject swordVisual = new GameObject("Gorunus");
-            swordVisual.transform.SetParent(swordGo.transform, false);
-            GameObject pivot = new GameObject("Savurma Ekseni");
-            pivot.transform.SetParent(swordVisual.transform, false);
-            pivot.transform.localPosition = new Vector3(0f, 1.05f, 0f);
-            Part(pivot, PrimitiveType.Cube, "Kabza", new Vector3(0.38f, 0f, 0.25f), new Vector3(0.07f, 0.07f, 0.22f), cloth);
-            Part(pivot, PrimitiveType.Cube, "Siper", new Vector3(0.38f, 0f, 0.38f), new Vector3(0.28f, 0.05f, 0.05f), steel);
-            Part(pivot, PrimitiveType.Cube, "Bicak", new Vector3(0.38f, 0f, 0.95f), new Vector3(0.09f, 0.025f, 1.1f), steel);
-
             SetField(sword, "displayName", "Yadigâr kılıç");
-            SetField(sword, "visual", swordVisual);
-            SetField(sword, "swingPivot", pivot.transform);
 
             SerializedObject so = new SerializedObject(weapons);
             SerializedProperty list = so.FindProperty("weapons");
@@ -127,9 +103,23 @@ namespace Echoborne.EditorTools
             list.GetArrayElementAtIndex(0).objectReferenceValue = sword;
             so.ApplyModifiedPropertiesWithoutUndo();
 
-            // oyuncunun kendi görsellerinin collider'ı yok; çarpışmayı CharacterController yapar
-            SetField(dmg, "flashRenderers", visual.GetComponentsInChildren<Renderer>());
+            DungeonKit.DressPlayer(player);
             return player;
+        }
+
+        // Yalnız oyuncunun görünüşü: kayıtlı iki sahnede gövdeyi ve kılıcı yeniler, gerisine dokunmaz
+        [MenuItem("Echoborne/Oyuncu modelini kur")]
+        public static void BuildPlayerModelOnly()
+        {
+            DungeonKit.BuildPlayerBodyPrefab();
+            foreach (string path in new[] { ScenePath, Oda2SceneBuilder.ScenePath })
+            {
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                DungeonKit.DressPlayer(UnityEngine.Object.FindAnyObjectByType<PlayerController>().gameObject);
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+            AssetDatabase.SaveAssets();
         }
 
         private static void BuildDummy(string name, Vector3 position, Material mat)
