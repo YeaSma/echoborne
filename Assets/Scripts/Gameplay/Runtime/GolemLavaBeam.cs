@@ -2,24 +2,25 @@ using UnityEngine;
 
 namespace Echoborne.Gameplay
 {
-    // C: gözünden lazer gibi lav döker. Şerit baştan işaretlidir; hüzme dibinden uzağa süpürür, geçtiği yer bir süre yanar.
+    // C: gözünden lazer gibi lav döker, lav oyuncuyu kovalar. Emre, 2026-12-14: "karakter sağa sola kaçsa da lav onu
+    // takip etsin, hatta ai yürüyüş yoluna atmayı öğrenebilir": beyin Golem.Lead ile nişanı oyuncunun önüne kaydırır.
     public class GolemLavaBeam : GolemAttack
     {
         [SerializeField] private LavaStream streamPrefab;
         [SerializeField] private Transform eye, glow;
         [SerializeField] private float charge = 1f, recover = 0.5f;
+        [SerializeField] private float leadDistance = 2.5f;   // Lead tam verilince nişanın oyuncudan uzaklığı
 
         private LavaStream stream;
 
         public override bool Posing { get { return false; } }
         public LavaStream Stream { get { return stream; } }
 
+        private Vector3 AimPoint { get { return TargetPoint() + golem.LeadCommand * leadDistance; } }
+
         protected override void OnBegin()
         {
-            Vector3 d = TargetPoint() - transform.position;
-            d.y = 0f;
-            Quaternion aim = d.sqrMagnitude > 0.01f ? Quaternion.LookRotation(d) : transform.rotation;
-            stream = LavaStream.Pour(streamPrefab, golem, eye, transform.position, aim, charge, damage);
+            stream = LavaStream.Pour(streamPrefab, cast,eye, AimPoint, charge, damage);
         }
 
         internal override bool Tick()
@@ -27,7 +28,8 @@ namespace Echoborne.Gameplay
             float t = Elapsed, pouring = charge + stream.PourTime;
             if (t < pouring)
             {
-                golem.TurnTo(stream.End);
+                stream.Aim = AimPoint;
+                golem.TurnTo(stream.Front);
                 golem.LookAt(stream.Front);
             }
             EyeGlow.Show(glow, eye, t < pouring ? Mathf.Clamp01(t / charge) : 1f - (t - pouring) / 0.2f);

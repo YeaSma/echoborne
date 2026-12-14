@@ -19,17 +19,32 @@ namespace Echoborne.Gameplay
             float cos = Vector2.Dot(to, forward) / (d * f);
             return cos >= (float)Math.Cos(Math.Min(180f, halfAngle) * Math.PI / 180.0);
         }
+    }
 
-        // önünde from…to arası uzanan şerit: lav hüzmesi
-        public static bool Strip(Vector2 position, Vector2 forward, float from, float to, float halfWidth, Vector2 target)
+    // Hedefi kovalayan nokta (boss'un göz lavı): her adımda hedefe en çok step kadar yaklaşır, atandan near…far uzakta kalır.
+    public static class ChasePath
+    {
+        public static Vector2 Step(Vector2 at, Vector2 target, Vector2 origin, float near, float far, float step)
         {
-            float f = forward.Length();
-            if (f < 1e-4f)
-                return false;
-            Vector2 d = target - position;
-            float along = Vector2.Dot(d, forward) / f;
-            float side = Math.Abs(d.X * forward.Y - d.Y * forward.X) / f;
-            return along >= from && along <= to && side <= halfWidth;
+            Vector2 goal = Ring(target, origin, near, far, at), to = goal - at;
+            float d = to.Length();
+            return Ring(d <= step ? goal : at + to * (step / d), origin, near, far, goal);
+        }
+
+        // origin çevresindeki halkada p'ye en yakın nokta; p tam ortadaysa aside yönünde
+        private static Vector2 Ring(Vector2 p, Vector2 origin, float near, float far, Vector2 aside)
+        {
+            Vector2 d = p - origin;
+            float r = d.Length();
+            if (r < 1e-4f)
+            {
+                d = aside - origin;
+                r = d.Length();
+                if (r < 1e-4f)
+                    return origin + new Vector2(0f, -near);
+                return origin + d * (near / r);
+            }
+            return r < near ? origin + d * (near / r) : r > far ? origin + d * (far / r) : p;
         }
     }
 

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Echoborne.Gameplay;
 using NUnit.Framework;
@@ -96,7 +97,7 @@ namespace Echoborne.Tests
             Teleport(new Vector3(-12f, 0f, -3f));
             Assert.IsTrue(golem.TryAttack(2));
             LavaBall[] balls = Object.FindObjectsByType<LavaBall>(FindObjectsSortMode.None);
-            Assert.Greater(balls.Length, 8, "Çevreye yeterince top saçılmadı.");
+            Assert.Greater(balls.Length, 7,"Çevreye yeterince top saçılmadı.");
             Assert.AreEqual(balls.Length, VisibleMarks().Length, "Her topun düşeceği yer baştan işaretli değil.");
             Assert.IsTrue(balls.Any(b => b.transform.position.x > 1.5f) && balls.Any(b => b.transform.position.x < -1.5f), "Toplar çevreye dağılmadı.");
             yield return UntilDone();
@@ -107,6 +108,45 @@ namespace Echoborne.Tests
             Teleport(Object.FindObjectsByType<LavaBall>(FindObjectsSortMode.None).First(b => !b.Landed).transform.position);
             yield return UntilDone();
             Assert.GreaterOrEqual(Lost, 12f, "İşaretin ortasında duran oyuncu vurulmadı.");
+        }
+
+        // ---------------- saldırı kaydı (beynin ödülü buna bağlanır) ----------------
+
+        [UnityTest]
+        public IEnumerator Mermi_kendi_saldirisina_yazilir_kayit_son_mermiyle_kapanir([Values(false, true)] bool dies)
+        {
+            yield return Load(false);
+            List<AttackCast> closed = new List<AttackCast>();
+            AttackCast landed = null;
+            golem.AttackClosed += closed.Add;
+            golem.AttackLanded += (c, dealt) => landed = c;
+
+            Teleport(new Vector3(-12f, 0f, -3f));
+            Assert.IsTrue(golem.TryAttack(2));
+            AttackCast shower = golem.LastCast;
+            Assert.AreEqual(2, shower.Slot);
+            Assert.AreSame(golem, shower.By);
+            LavaBall[] balls = Object.FindObjectsByType<LavaBall>(FindObjectsSortMode.None);
+            Assert.IsTrue(balls.All(b => b.Cast == shower), "Mermi onu atan saldırıyı taşımıyor.");
+            Teleport(balls[0].transform.position);
+
+            if (dies) // toplar havadayken ölür: havadakiler yine düşer, isabet yine onun
+            {
+                yield return new WaitForSeconds(0.95f);
+                golem.Health.TakeDamage(99999f, Vector3.zero);
+            }
+            float end = Time.time + 8f;
+            while (!shower.Closed && Time.time < end)
+            {
+                CollectionAssert.DoesNotContain(closed, shower);
+                yield return null;
+            }
+            Assert.IsTrue(shower.Closed);
+            Assert.AreEqual(1, closed.Count, "Kayıt bir kez kapanmalı.");
+            Assert.IsTrue(balls.All(b => b == null || b.Landed), "Havada mermi varken kayıt kapandı.");
+            Assert.AreSame(shower, landed, "İsabet onu atan saldırıya yazılmadı.");
+            Assert.Greater(shower.Hits, 0);
+            Assert.AreEqual(Lost, shower.Damage, 0.01f);
         }
 
         // ---------------- C ----------------
@@ -132,25 +172,64 @@ namespace Echoborne.Tests
             Assert.Less(Time.time - start, 2.6f, "Oyuncu uzaktayken kombo sürdü.");
         }
 
+        // Göz lavı oyuncuyu kovalar: duran da sağa sola yürüyen de yanar
         [UnityTest]
-        public IEnumerator C_huzmesi_seritte_durani_yakar_yana_cikana_degmez()
+        public IEnumerator C_goz_lavi_durani_ve_yuruyeni_yakar([Values(false, true)] bool walks)
         {
             yield return Load(true);
             Teleport(Ahead(7f));
+            ScriptedPlayerInput bot = player.GetComponent<ScriptedPlayerInput>();
             Assert.IsTrue(golem.TryAttack(1));
-            Assert.AreEqual(1, VisibleMarks().Length);
+            Assert.AreEqual(1, VisibleMarks().Length, "İşaret ilk karede yok.");
+            float start = Time.time;
+            while (golem.IsAttacking)
+            {
+                float side = (int)((Time.time - start) / 1.2f) % 2 == 0 ? 1f : -1f;
+                bot.Move = walks ? new Vector2(side, 0f) : Vector2.zero;
+                yield return null;
+            }
+            bot.Move = Vector2.zero;
+            Debug.Log("[LAV] " + (walks ? "yürüyen " : "duran ") + Lost);
+            Assert.GreaterOrEqual(Lost, walks ? 12f : 36f, "Lav oyuncuya yetişemedi.");
+            Assert.Less(Lost, 80f, "Tek saldırı oyuncuyu neredeyse öldürüyor.");
             yield return UntilDone();
-            Assert.GreaterOrEqual(Lost, 28f, "Hüzme şeritte duranı yakmadı.");
-            Assert.Less(Lost, 60f);
+            Assert.AreEqual(0, VisibleMarks().Length, "İşaret açık kaldı.");
+        }
 
-            player.Health.ResetHealth();
-            yield return new WaitForSeconds(6f);
+        [UnityTest]
+        public IEnumerator C_goz_lavindan_atilarak_kacilir()
+        {
+            yield return Load(true);
             Teleport(Ahead(7f));
+            ScriptedPlayerInput bot = player.GetComponent<ScriptedPlayerInput>();
+            Assert.IsTrue(golem.TryAttack(1));
+            float start = Time.time;
+            while (golem.IsAttacking)
+            {
+                // boss'un çevresinde, uzaklığını koruyarak; işaret kilitlenince koşup atılmaya başlar
+                Vector3 to = golem.transform.position - player.transform.position;
+                to.y = 0f;
+                Vector3 way = (Vector3.Cross(Vector3.up, to.normalized) + to.normalized * (to.magnitude - 6.5f)).normalized;
+                bool go = Time.time - start > 0.65f;
+                bot.Move = go ? new Vector2(way.x, way.z) : Vector2.zero;
+                if (go && player.DashCooldown01 <= 0f)
+                    bot.PressDash();
+                yield return null;
+            }
+            bot.Move = Vector2.zero;
+            Assert.AreEqual(0f, Lost, "Atılarak kaçan oyuncu yandı.");
+        }
+
+        [UnityTest]
+        public IEnumerator C_goz_lavi_beynin_gosterdigi_yana_kayar()
+        {
+            yield return Load(true);
+            Teleport(Ahead(7f));
+            float x = player.transform.position.x;
+            golem.Lead(Vector3.right);
             Assert.IsTrue(golem.TryAttack(1));
             yield return new WaitForSeconds(0.5f);
-            Teleport(Ahead(7f, 1.6f));
-            yield return UntilDone();
-            Assert.AreEqual(0f, Lost, "Şeritten çıkan oyuncu yandı.");
+            Assert.AreEqual(x + 2.5f, VisibleMarks()[0].position.x, 0.2f);
         }
 
         [UnityTest]

@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace Echoborne.Tests
 {
-    // Oda 2'nin akışı: B mobları doğar, boss C odaya dağılmış uyur, beş B ölünce dirilir.
+    // Oda 2'nin akışı: B mobları doğar, boss C odaya dağılmış uyur, hepsi ölünce dirilir.
     public class Oda2EnemyTests
     {
         private PlayerController player;
@@ -62,7 +62,7 @@ namespace Echoborne.Tests
         {
             Golem c = flow.Boss;
             Assert.IsTrue(c.IsAsleep);
-            Assert.AreEqual(5, flow.DeathsToWake);
+            Assert.AreEqual(12, flow.DeathsToWake);
             Assert.AreEqual(0f, c.Health.TakeDamage(999f, Vector3.zero));
             CollectionAssert.DoesNotContain(Damageable.All, c.Health, "Uyuyan boss can listesinde, kamera ona döner.");
             Assert.AreEqual(0, Object.FindAnyObjectByType<CameraRig>().EngagedCount);
@@ -118,16 +118,16 @@ namespace Echoborne.Tests
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator Besinci_B_olunce_boss_uyanir_daha_once_uyanmaz()
+        public IEnumerator Son_B_olunce_boss_uyanir_daha_once_uyanmaz()
         {
             Golem c = flow.Boss;
-            yield return KillMobs(4);
-            Assert.IsTrue(c.IsAsleep, "Boss dördüncü B'de uyandı.");
+            yield return KillMobs(flow.DeathsToWake - 1);
+            Assert.IsTrue(c.IsAsleep, "Boss son B ölmeden uyandı.");
             // oyuncu tam dirileceği yerde dursa da dirilişi bozmaz
             Teleport(c.transform.position);
 
             yield return KillMobs(1);
-            Assert.AreEqual(5, flow.Deaths);
+            Assert.AreEqual(flow.DeathsToWake, flow.Deaths);
             Assert.IsFalse(c.IsAsleep);
             Vector3 at = c.transform.position;
             yield return WaitUntilActive(c, 6f);
@@ -143,12 +143,12 @@ namespace Echoborne.Tests
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator Dogurucu_odanin_icinde_yalniz_bes_B_cikarir()
+        public IEnumerator Dogurucu_odanin_icinde_yalniz_gereken_kadar_B_cikarir()
         {
             spawner.AutoRun = true;
             Time.timeScale = 8f;
-            float end = Time.time + 120f;
-            while (flow.Deaths < 5 && Time.time < end)
+            float end = Time.time + 240f;
+            while (flow.Deaths < flow.DeathsToWake && Time.time < end)
             {
                 player.Health.ResetHealth();
                 for (int i = spawner.Alive.Count - 1; i >= 0; i--)
@@ -169,9 +169,9 @@ namespace Echoborne.Tests
                 }
                 Assert.LessOrEqual(spawner.Alive.Count, 2);
             }
-            Assert.AreEqual(5, flow.Deaths);
+            Assert.AreEqual(flow.DeathsToWake, flow.Deaths);
             yield return new WaitForSeconds(15f);
-            Assert.AreEqual(5, spawner.TotalSpawned, "Boss uyandıktan sonra B doğmaya devam etti.");
+            Assert.AreEqual(flow.DeathsToWake, spawner.TotalSpawned,"Boss uyandıktan sonra B doğmaya devam etti.");
         }
 
         [TearDown]

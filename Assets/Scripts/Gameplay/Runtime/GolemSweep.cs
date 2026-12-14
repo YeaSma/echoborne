@@ -32,7 +32,7 @@ namespace Echoborne.Gameplay
             {
                 struck = true;
                 Vector3 at = transform.position, f = transform.forward;
-                AreaDamage.Apply(golem, damage, p => AttackAreas.Sector(new NVector2(at.x, at.z), new NVector2(f.x, f.z), radius, halfAngle, p));
+                AreaDamage.Apply(cast, damage, p => AttackAreas.Sector(new NVector2(at.x, at.z), new NVector2(f.x, f.z), radius, halfAngle, p));
             }
             if (t > done && mark.gameObject.activeSelf)
                 mark.gameObject.SetActive(false);

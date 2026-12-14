@@ -8,7 +8,7 @@ namespace Echoborne.Gameplay
     {
         [SerializeField] private GolemSpawner spawner;
         [SerializeField] private Golem boss;                       // sahnede, uykuda başlar
-        [SerializeField, Min(1)] private int deathsToWake = 5;     // Emre, 2026-12-13: "beşle başla, oynayınca ayarlarız"
+        [SerializeField, Min(1)] private int deathsToWake = 12;    // beşle başlandı, oynayınca kolay geldi (Emre, 2026-12-14)
 
         private AwakeningCounter counter;
 

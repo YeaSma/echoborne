@@ -87,10 +87,11 @@ namespace Echoborne.EditorTools
             return flow;
         }
 
-        // Yalnız B ve C'nin prefabları, sahneye dokunmadan: saldırı ayarı değişince bu yeter
-        [MenuItem("Echoborne/Oda 2 düşmanlarını kur")]
+        // Yalnız A, B ve C'nin prefabları, sahneye dokunmadan: can, dönüş ya da saldırı ayarı değişince bu yeter
+        [MenuItem("Echoborne/Düşman prefablarını kur")]
         public static void BuildEnemyPrefabs()
         {
+            DungeonKit.BuildStoneGolem(DungeonKit.GolemA);
             DungeonKit.BuildStoneGolem(DungeonKit.MobB);
             DungeonKit.BuildStoneGolem(DungeonKit.BossC);
             AssetDatabase.SaveAssets();

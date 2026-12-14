@@ -7,7 +7,8 @@ namespace Echoborne.Gameplay
     // Yerdeki bir alanın içindeki oyunculara hasar. Vuran golem bu arada ölmüş olabilir (havadaki top yine düşer).
     public static class AreaDamage
     {
-        public static int Apply(Golem source, float damage, Func<NVector2, bool> inside)
+        // isabet cast'in hanesine yazılır
+        public static int Apply(AttackCast cast, float damage, Func<NVector2, bool> inside)
         {
             int hits = 0;
             var all = Damageable.All;
@@ -19,10 +20,11 @@ namespace Echoborne.Gameplay
                 Vector3 p = d.transform.position;
                 if (!inside(new NVector2(p.x, p.z)))
                     continue;
-                if (d.TakeDamage(damage, source != null ? source.transform.position : p) > 0f)
+                float dealt = d.TakeDamage(damage, cast.By != null ? cast.By.transform.position : p);
+                if (dealt > 0f)
                 {
                     hits++;
-                    if (source != null) source.CountHit();
+                    cast.AddHit(dealt);
                 }
             }
             return hits;

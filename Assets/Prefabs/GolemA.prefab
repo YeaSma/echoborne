@@ -256,7 +256,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.Damageable
   team: 1
-  maxHealth: 45
+  maxHealth: 90
   flashRenderers:
   - {fileID: 6006138088726821922}
   - {fileID: 6356356012099570776}
@@ -1505,7 +1505,7 @@ MonoBehaviour:
   startAsleep: 0
   scatter: []
   moveSpeed: 2.4
-  turnSpeed: 220
+  turnSpeed: 360
   slamRange: 2.5
   slamImpactOffset: 1.2
   slamRadius: 2.8
@@ -1514,6 +1514,9 @@ MonoBehaviour:
   slamDrop: 0.12
   slamRecover: 0.45
   slamCooldown: 1.8
+  slamChainRecover: 0.4
+  followUps: []
+  head: {fileID: 0}
   debrisTime: 2.4
   sinkTime: 1.4
 --- !u!114 &6359781996616759532

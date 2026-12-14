@@ -17,7 +17,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private float spin = 300f;
         [SerializeField] private float lingerTime = 1.1f;
 
-        private Golem owner;
+        private AttackCast cast;                         // kim, hangi yuvadan attı; düşene kadar açık tutar
         private Transform muzzle;
         private Vector3 from, to, axis;
         private float launchAt, flight, apex, damage, landedAt = -1f, glowFull;
@@ -26,10 +26,13 @@ namespace Echoborne.Gameplay
         public float Radius { get { return radius; } }
         public bool Landed { get { return landedAt >= 0f; } }
 
-        public static LavaBall Throw(LavaBall prefab, Golem owner, Transform muzzle, Vector3 target, float delay, float flight, float apex, float damage)
+        public AttackCast Cast { get { return cast; } }
+
+        public static LavaBall Throw(LavaBall prefab, AttackCast cast, Transform muzzle, Vector3 target, float delay, float flight, float apex, float damage)
         {
             LavaBall b = Instantiate(prefab, target, Quaternion.identity);
-            b.owner = owner;
+            b.cast = cast;
+            cast.Hold();
             b.muzzle = muzzle;
             b.to = target;
             b.launchAt = Time.time + delay;
@@ -98,7 +101,15 @@ namespace Echoborne.Gameplay
             splat.localRotation = Quaternion.Euler(0f, Random.value * 360f, 0f);
             splat.gameObject.SetActive(true);
             NVector2 c = new NVector2(to.x, to.z);
-            AreaDamage.Apply(owner, damage, p => NVector2.DistanceSquared(c, p) <= radius * radius);
+            AreaDamage.Apply(cast, damage, p => NVector2.DistanceSquared(c, p) <= radius * radius);
+            cast.Release();
+        }
+
+        // düşmeden iptal olan da kaydı bırakır
+        private void OnDestroy()
+        {
+            if (!Landed && cast != null)
+                cast.Release();
         }
     }
 }

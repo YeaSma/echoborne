@@ -2380,7 +2380,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.BossAwakening
   spawner: {fileID: 85003282}
   boss: {fileID: 887283976}
-  deathsToWake: 5
+  deathsToWake: 12
 --- !u!4 &85003284
 Transform:
   m_ObjectHideFlags: 0
