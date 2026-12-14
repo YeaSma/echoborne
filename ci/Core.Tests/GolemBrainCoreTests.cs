@@ -281,6 +281,22 @@ namespace Echoborne.AI.Tests
         }
 
         [Fact]
+        public void Oyuna_gomulu_model_bugunku_duzene_yuklenir()
+        {
+            // düzen (gözlem 30, aksiyon 9, gizli 64-64) değişirse gömülü model reddedilir: eğitimli mod rastgele başlar
+            string dir = AppContext.BaseDirectory, path = null;
+            for (int i = 0; i < 8 && dir != null; i++, dir = Path.GetDirectoryName(dir))
+            {
+                string p = Path.Combine(dir, "Assets", "Resources", "AI", "golem.bytes");
+                if (File.Exists(p)) { path = p; break; }
+            }
+            Assert.NotNull(path);
+            var a = new DQNAgent(GolemObservation.Size, GolemLayout.ActionCount, GolemLayout.Hidden, 0.002f, 0.97f, 1f, 0.05f, 0.9995f, 32, 100, 500, 7);
+            Assert.True(a.TryLoad(path), "Gömülü model bugünkü ağ düzenine yüklenmedi.");
+            Assert.True(a.epsilon < 0.5f, "Gömülü model eğitilmiş görünmüyor (keşif yüksek).");
+        }
+
+        [Fact]
         public void Golem_agi_kaydedilip_yuklenir_baska_boyutu_reddeder()
         {
             var a = new DQNAgent(GolemObservation.Size, GolemLayout.ActionCount, GolemLayout.Hidden, 0.002f, 0.97f, 1f, 0.05f, 0.9995f, 32, 100, 500, 3);
