@@ -24,20 +24,25 @@ namespace Echoborne.Gameplay
         private Cooldown attackCooldown;
         private Cooldown skillCooldown;
         private bool piercing;
+        private PlayerController mover;
 
         public bool Drawing { get { return shot.Waiting; } }
         public override float SkillCooldown01 { get { return skillCooldown.Normalized(Time.time); } }
+
+        // yuvarlanırken yay gerilmez: ok yuvarlanmanın ortasında çıkardı
+        private bool Rolling { get { return mover != null && mover.IsDashing; } }
 
         protected override void Awake()
         {
             base.Awake();
             attackCooldown = new Cooldown(attackInterval);
             skillCooldown = new Cooldown(pierceCooldown);
+            mover = GetComponentInParent<PlayerController>();
         }
 
         public override bool TryAttack()
         {
-            if (!Equipped || !attackCooldown.TryTrigger(Time.time))
+            if (!Equipped || Rolling || !attackCooldown.TryTrigger(Time.time))
                 return false;
             Draw(false);
             return true;
@@ -45,7 +50,7 @@ namespace Echoborne.Gameplay
 
         public override bool TrySkill()
         {
-            if (!Equipped || !skillCooldown.TryTrigger(Time.time))
+            if (!Equipped || Rolling || !skillCooldown.TryTrigger(Time.time))
                 return false;
             attackCooldown.TryTrigger(Time.time);   // delici oku germek de yayı meşgul eder
             Draw(true);
@@ -77,6 +82,17 @@ namespace Echoborne.Gameplay
             SpiritArrow arrow = Instantiate(arrowPrefab, from, Quaternion.LookRotation(o.forward, Vector3.up));
             arrow.Fly(Owner, piercing ? pierceDamage : damage, arrowSpeed, arrowRange, piercing);
             GameSound.Play(Sfx.Savur1, from, piercing ? 1.3f : 1.7f);
+        }
+
+        // atılma germeyi keser: ok çıkmaz, harcanan bekleme geri verilir
+        public override void Interrupt()
+        {
+            if (!shot.Waiting)
+                return;
+            shot.Cancel();
+            attackCooldown.Reset();
+            if (piercing)
+                skillCooldown.Reset();
         }
 
         public override void SetEquipped(bool on)

@@ -38,6 +38,9 @@ namespace Echoborne.Gameplay
         // 0 = beceri hazır, 1 = yeni kullanıldı
         public abstract float SkillCooldown01 { get; }
 
+        // atılma araya girince; yalnız hazırlığı olan silah (yayın germesi) bir şey yapar
+        public virtual void Interrupt() { }
+
         public virtual void SetEquipped(bool on)
         {
             Equipped = on;

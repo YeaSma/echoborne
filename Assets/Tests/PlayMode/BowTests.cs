@@ -34,7 +34,11 @@ namespace Echoborne.Tests
         }
 
         [TearDown]
-        public void Reset() { RunProgress.Restart(); }
+        public void Reset()
+        {
+            RunProgress.Restart();
+            Time.captureDeltaTime = 0f;
+        }
 
         private void Put(Transform who, Vector3 at)
         {
@@ -103,6 +107,43 @@ namespace Echoborne.Tests
             Assert.AreEqual(pierce ? 24f : 9f, d[0].TotalDamageTaken, 0.01f);
             Assert.AreEqual(pierce ? 24f : 0f, d[1].TotalDamageTaken, 0.01f);
             Assert.AreEqual(pierce, player.Weapons.Current.SkillCooldown01 > 0.8f);
+        }
+
+        [UnityTest]
+        public IEnumerator Atilma_germeyi_keser_ok_cikmaz_bekleme_geri_gelir([Values(false, true)] bool pierce)
+        {
+            yield return Load("Arena", true);
+            TrainingDummy target = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None)[0];
+            Put(player.transform, target.transform.position + new Vector3(0f, 0f, -8f));
+            Aim(target.transform.position);
+            yield return Draw();
+            BowWeapon bow = (BowWeapon)player.Weapons.Current;
+            Time.captureDeltaTime = 1f / 60f;   // kare süresi sabit: germe (0,12 sn) birkaç karede bitmesin
+            if (pierce) bot.PressSkill(); else bot.PressAttack();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(bow.Drawing, "Yay gerilmedi.");
+            bot.PressDash();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(player.IsDashing);
+            Assert.IsFalse(bow.Drawing, "Atılma germeyi kesmedi.");
+            bot.PressAttack();   // yuvarlanırken basılan atış germez
+            yield return null;
+            yield return null;
+            Assert.IsFalse(bow.Drawing, "Yuvarlanırken yay gerildi.");
+            yield return new WaitForSeconds(0.22f);
+            Assert.IsNull(Object.FindAnyObjectByType<SpiritArrow>(), "Atılmaya rağmen ok çıktı.");
+            Assert.AreEqual(0f, target.TotalDamageTaken);
+            Assert.AreEqual(0f, bow.SkillCooldown01, "Delici okun beklemesi geri verilmedi.");
+
+            // bekleme geri verildi: 0,45 sn dolmadan yeniden atılır
+            if (pierce) bot.PressSkill(); else bot.PressAttack();
+            yield return null;
+            yield return null;
+            Assert.IsTrue(bow.Drawing, "Kesilen atışın beklemesi geri verilmedi.");
+            yield return new WaitForSeconds(0.6f);
+            Assert.AreEqual(pierce ? 24f : 9f, target.TotalDamageTaken, 0.01f);
         }
 
         [UnityTest]
