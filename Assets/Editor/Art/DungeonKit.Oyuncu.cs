@@ -83,6 +83,7 @@ namespace Echoborne.EditorTools
             Write(so.FindProperty("shot"), BowShot);
             so.ApplyModifiedPropertiesWithoutUndo();
             ArenaSceneBuilder.SetField(view, "spine", new[] { bone("Spine"), bone("Spine1"), bone("Spine2") });
+            ArmGlow(root, bone("KilicYuva").parent);   // ruh kolu kılıcı tutan koldur
 
             Directory.CreateDirectory(Path.GetDirectoryName(PlayerBodyPrefabPath));
             GameObject asset = PrefabUtility.SaveAsPrefabAsset(root, PlayerBodyPrefabPath);

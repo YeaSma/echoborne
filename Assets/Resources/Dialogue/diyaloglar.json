@@ -26,8 +26,7 @@
         { "Id": "boss", "Lines": [
             { "Speaker": "Eski Asker", "Text": "Aşağıdaki ses kesildi. Dev golemi sen mi yıktın?" },
             { "Speaker": "Demirci", "Text": "Kılıcı bırak da soğusun. Sen de otur, ayakta zor duruyorsun." },
-            { "Speaker": "Tüccar", "Text": "Bu gece kimse kapısını sürgülemez. Yıllardır ilk defa." },
-            { "Speaker": "Echoborne", "Text": "Oynadığın için teşekkürler! İstersen devam edebilirsin, zindan hâlâ açık. Biz de oyunu geliştirmeyi sürdürüyoruz." }
+            { "Speaker": "Tüccar", "Text": "Bu gece kimse kapısını sürgülemez. Yıllardır ilk defa." }
         ] },
         { "Id": "demirci_1", "Lines": [
             { "Speaker": "Demirci", "Text": "O kılıcı ben dövmedim, keşke dövseydim. Bunca taşa vurdun, ağzı hâlâ ilk günkü gibi." },

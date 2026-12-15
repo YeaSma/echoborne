@@ -37,6 +37,13 @@ namespace Echoborne.Gameplay
 
         public float Yaw { get; set; }        // yana dönüş (derece); yan duvardaki kapı açılırken görünsün diye
         public Transform Target { get { return target; } set { target = value; Snap(); } }
+
+        // hedefi değiştirir, kamera yumuşakça kayar (Target ise anında oturur)
+        public void Follow(Transform t)
+        {
+            target = t;
+            player = t != null ? t.GetComponent<PlayerController>() : null;
+        }
         public int EngagedCount { get; private set; }
 
         private void Start()

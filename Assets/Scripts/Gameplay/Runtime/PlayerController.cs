@@ -20,10 +20,10 @@ namespace Echoborne.Gameplay
         [SerializeField] private float dashCooldown = 0.8f;
 
         [Header("Ölüm")]
-        [SerializeField] private float respawnDelay = 2f;
-        // Beklenen davranış: ölen oyuncu meydana (demirci mekânı) atılır. Meydan henüz yok; yapılana kadar Oda 1'e
-        // döner ve dalgalar baştan başlar (Emre, 2026-12-14). Meydan sahnesi gelince yalnız bu ad değişir.
-        [SerializeField] private string restartScene = "Arena";
+        [SerializeField] private float respawnDelay = 2f;      // bot yerinde doğar
+        [SerializeField] private float lightDelay = 1.7f;      // ölüm klibi bitince ruh ışığı (PlayerBody.deathTime)
+        // Ölen oyuncu ruh ışığıyla köye, akı kayasının haresine döner; zindan baştan başlar (Emre, 2026-12-15)
+        [SerializeField] private string restartScene = "Koy";
 
         private CharacterController body;
         private Damageable health;
@@ -43,7 +43,7 @@ namespace Echoborne.Gameplay
         public Vector3 PlanarVelocity { get; private set; }
         public PlayerWeapons Weapons { get { return weapons; } }
         public Damageable Health { get { return health; } }
-        public bool RestartsRun { get; set; }      // ölünce ilk odaya döner; yalnız insan oyuncuda, bot yerinde yeniden doğar
+        public bool RestartsRun { get; set; }      // ölünce köye döner; yalnız insan oyuncuda, bot yerinde yeniden doğar
         public bool Frozen { get; set; }           // oda değişirken: girişe bakmaz, hasar almaz
         public bool InteractPressed { get { return !Frozen && !GameFreeze.BlocksInput && !health.IsDead && input != null && input.InteractPressed; } }
 
@@ -159,7 +159,7 @@ namespace Echoborne.Gameplay
             health.Invulnerable = false;
             dashEndsAt = 0f;
             PlanarVelocity = Vector3.zero;
-            respawnAt = Time.time + respawnDelay;
+            respawnAt = Time.time + (RestartsRun ? lightDelay : respawnDelay);
         }
 
         private void Respawn()
@@ -167,7 +167,8 @@ namespace Echoborne.Gameplay
             respawnAt = -1f;
             if (RestartsRun)
             {
-                SceneTravel.Go(restartScene);
+                if (SceneTravel.GoInLight(restartScene, this))
+                    RunProgress.Current.Died();
                 return;
             }
             body.enabled = false;
