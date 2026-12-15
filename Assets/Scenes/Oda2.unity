@@ -2565,7 +2565,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 212262394}
+  - {fileID: 1403251162}
   - {fileID: 426389608}
   - {fileID: 1943149095}
   m_Father: {fileID: 0}
@@ -2612,7 +2612,7 @@ MonoBehaviour:
   team: 0
   maxHealth: 100
   flashRenderers:
-  - {fileID: 212262392}
+  - {fileID: 1403251160}
   flashColor: {r: 3.2, g: 1.3, b: 1.1, a: 1}
 --- !u!143 &107698171
 CharacterController:
@@ -10982,83 +10982,6 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!1001 &212262390
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 107698167}
-    m_Modifications:
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5406721844144122981, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_Name
-      value: Gorunus
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
---- !u!1 &212262391 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 6767867732639414212, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 212262390}
-  m_PrefabAsset: {fileID: 0}
---- !u!137 &212262392 stripped
-SkinnedMeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 1090406663138917850, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 212262390}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &212262393 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7898194859899967162, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 212262390}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &212262394 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 212262390}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &213831460
 GameObject:
   m_ObjectHideFlags: 0
@@ -21901,7 +21824,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.SwordWeapon
   displayName: "Yadig\xE2r k\u0131l\u0131\xE7"
-  visual: {fileID: 212262393}
+  visual: {fileID: 1403251161}
   swingMoveScale: 0.35
   swingMoveTime: 0.35
   comboDamage:
@@ -67010,6 +66933,83 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1392398254}
   m_Mesh: {fileID: 4300000, guid: ee874e2d54f153a408da21fc9d809462, type: 2}
+--- !u!1001 &1403251158
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 107698167}
+    m_Modifications:
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5406721844144122981, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_Name
+      value: Gorunus
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+--- !u!1 &1403251159 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6767867732639414212, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 1403251158}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &1403251160 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1090406663138917850, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 1403251158}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1403251161 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7898194859899967162, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 1403251158}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &1403251162 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 1403251158}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1403511229
 GameObject:
   m_ObjectHideFlags: 0
@@ -88275,7 +88275,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.BowWeapon
   displayName: "Ruh yay\u0131"
-  visual: {fileID: 212262391}
+  visual: {fileID: 1403251159}
   swingMoveScale: 0.35
   swingMoveTime: 0.35
   arrowPrefab: {fileID: 8738463646921984222, guid: 48e4ab8dfc9617943ad94bcbd31191aa, type: 3}
