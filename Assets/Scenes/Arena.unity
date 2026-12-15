@@ -38876,6 +38876,7 @@ GameObject:
   m_Component:
   - component: {fileID: 928477335}
   - component: {fileID: 928477336}
+  - component: {fileID: 928477337}
   m_Layer: 0
   m_Name: Sinir On
   m_TagString: Untagged
@@ -38919,6 +38920,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 34, y: 3, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &928477337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 928477334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 3
 --- !u!1 &940160729
 GameObject:
   m_ObjectHideFlags: 0

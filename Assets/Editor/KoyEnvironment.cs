@@ -50,6 +50,7 @@ namespace Echoborne.EditorTools
             DungeonKit.GrassTufts(root, new Rect(-19f, -13f, 38f, 27f), 15000, GrassDensity, Height);
             DungeonKit.EveningMotes(root, new Vector3(0f, 0.8f, 2f), new Vector2(26f, 16f));
             DungeonKit.EveningVolume();
+            ArrowBounds.Apply("Koy");
         }
 
         // ---------------- zemin ----------------

@@ -26,7 +26,7 @@ namespace Echoborne.Gameplay
     public class ArrowFlight
     {
         public float Speed { get; }
-        public float Range { get; }
+        public float Range { get; private set; }
         public float Travelled { get; private set; }
         public bool Spent { get { return Travelled >= Range; } }
 
@@ -36,6 +36,12 @@ namespace Echoborne.Gameplay
             if (range <= 0f) throw new ArgumentOutOfRangeException(nameof(range));
             Speed = speed;
             Range = range;
+        }
+
+        // yol bu uzunlukta biter (görünmez sınırın ardındaki kayada söner); kısaltır, uzatmaz
+        public void Cap(float range)
+        {
+            Range = Math.Max(Travelled, Math.Min(Range, range));
         }
 
         // bu adımda gidilecek yol (m)

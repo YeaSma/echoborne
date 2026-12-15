@@ -50,6 +50,7 @@ namespace Echoborne.EditorTools
             DungeonKit.RoomExitDecor(root, Half);   // sağ duvarda parmaklıklı kapı ve merdiven, arkada anahtar sandığı
             DungeonKit.BakeReflections(root, new Vector3(0f, 1.5f, 0f), new Vector3(Half * 2f, 6f, Half * 2f), "ArenaYansima");
             BuildVolume();
+            ArrowBounds.Apply("Arena");
         }
 
         // ---------------- çarpışma ----------------

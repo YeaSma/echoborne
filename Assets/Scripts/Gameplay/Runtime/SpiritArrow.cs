@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Echoborne.Gameplay
 {
     // Yaydan çıkan ruh oku: yatay uçar, ilk düşmana saplanır (delici olan hepsinden geçer), duvarda ve büyük dekorda söner.
-    // Hızlı gittiği için çarpışma, karede aldığı yol boyunca aranır. Alçak dekorun üstünden geçer.
+    // Hızlı gittiği için çarpışma, karede aldığı yol boyunca aranır. Alçak dekorun ve görünmez sınırların (ArrowPass) üstünden geçer.
     public class SpiritArrow : MonoBehaviour
     {
         [SerializeField] private Transform model;
@@ -66,7 +66,14 @@ namespace Echoborne.Gameplay
             if (step <= 0f)
                 return;
             Vector3 at = transform.position, ahead = transform.forward;
-            float wall = Wall(at, ahead, step);
+            float fade;
+            float wall = Wall(at, ahead, step, out fade);
+            if (fade < float.PositiveInfinity)
+            {
+                // sınırın ardındaki çarpışmasız kayaya varınca söner: menzil oraya kısalır
+                flight.Cap(flight.Travelled - step + fade);
+                step = Mathf.Min(step, fade);
+            }
             bool blocked = wall < step;
             float reach = Mathf.Min(wall, step);
 
@@ -92,14 +99,22 @@ namespace Echoborne.Gameplay
                 Stop(true);
         }
 
-        // yoldaki ilk cansız engel; yoksa sonsuz
-        private static float Wall(Vector3 at, Vector3 ahead, float step)
+        // yoldaki ilk cansız engel; yoksa sonsuz. fade: geçilen sınırların ardındaki sönme yeri; yoksa sonsuz
+        private static float Wall(Vector3 at, Vector3 ahead, float step, out float fade)
         {
             float best = float.PositiveInfinity;
+            fade = float.PositiveInfinity;
             int n = Physics.RaycastNonAlloc(at, ahead, hits, step, ~0, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < n; i++)
-                if (hits[i].distance < best && hits[i].collider.GetComponentInParent<Damageable>() == null)
+            {
+                if (hits[i].distance >= best || hits[i].collider.GetComponentInParent<Damageable>() != null)
+                    continue;
+                ArrowPass pass = hits[i].collider.GetComponent<ArrowPass>();
+                if (pass == null)
                     best = hits[i].distance;
+                else if (pass.Reach > 0f)
+                    fade = Mathf.Min(fade, hits[i].distance + pass.Reach);
+            }
             return best;
         }
 

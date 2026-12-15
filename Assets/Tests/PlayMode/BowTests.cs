@@ -170,6 +170,46 @@ namespace Echoborne.Tests
             Assert.AreEqual(0f, d.TotalDamageTaken);
         }
 
+        // (sahne, nereden, yön, geçmeli mi, ok yönündeki ölçü: geçende sınırın yüzü, en çok nereye kadar)
+        private static readonly object[][] Bounds =
+        {
+            new object[] { "Oda2", new Vector3(-3f, 0.05f, 9.5f), Vector3.forward, true, 11f, 18.6f },   // lav nehri
+            new object[] { "Oda2", new Vector3(12.5f, 0.05f, 2f), Vector3.right, true, 14f, 19.6f },     // lav kanalı
+            new object[] { "Koy", new Vector3(12f, 0.05f, -6.5f), Vector3.right, true, 14.35f, 16.95f },  // çit
+            new object[] { "Arena", new Vector3(3f, 0.05f, -12f), Vector3.back, true, 15f, 18.1f },     // alçak ön duvar
+            new object[] { "Arena", new Vector3(-12f, 0.05f, 3f), Vector3.left, false, 15f, 15.05f },   // yan duvar
+        };
+
+        [UnityTest]
+        public IEnumerator Ok_gorunmez_sinirdan_gecer_duvarda_durur([Values(0, 1, 2, 3, 4)] int which)
+        {
+            object[] c = Bounds[which];
+            Vector3 from = (Vector3)c[1], dir = (Vector3)c[2];
+            bool passes = (bool)c[3];
+            float face = (float)c[4], most = (float)c[5];
+            yield return Load((string)c[0], true);
+            Put(player.transform, from);
+            Aim(from + dir * 10f);
+            yield return Draw();
+            bot.PressAttack();
+            yield return new WaitForSeconds(0.14f);
+            SpiritArrow arrow = Object.FindAnyObjectByType<SpiritArrow>();
+            Assert.IsNotNull(arrow, "Ok çıkmadı.");
+            float along = 0f, end = Time.time + 1.2f;
+            while (arrow.Flying && Time.time < end)
+            {
+                along = Vector3.Dot(arrow.transform.position, dir);
+                yield return null;
+            }
+            along = Vector3.Dot(arrow.transform.position, dir);
+            Assert.IsFalse(arrow.Flying, "Ok sönmedi.");
+            if (passes)
+                Assert.Greater(along, face + 0.5f, c[0] + ": ok görünmez sınırda söndü.");
+            else
+                Assert.AreEqual(face, along, 0.06f, c[0] + ": ok duvarın yüzünde durmadı.");
+            Assert.LessOrEqual(along, most, c[0] + ": ok sınırın ardındaki kayaya girdi.");
+        }
+
         [UnityTest]
         public IEnumerator Q_eldeki_modeli_ve_hareketi_degistirir([Values("Arena", "Oda2")] string scene)
         {

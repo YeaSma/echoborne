@@ -48,5 +48,20 @@ namespace Echoborne.Core.Tests
             Assert.False(f.Spent);
             Assert.Throws<ArgumentOutOfRangeException>(() => new ArrowFlight(0f, 1f));
         }
+
+        [Fact]
+        public void Kisaltilan_ok_yeni_ucunda_biter_uzamaz()
+        {
+            ArrowFlight f = new ArrowFlight(26f, 16f);
+            f.Step(0.2f);                 // 5,2 m
+            f.Cap(9f);
+            Assert.Equal(9f, f.Range, 3);
+            f.Cap(12f);                   // uzatmaz
+            Assert.Equal(9f, f.Range, 3);
+            Assert.Equal(3.8f, f.Step(1f), 3);
+            Assert.True(f.Spent);
+            f.Cap(2f);                    // gidilenden geriye düşmez
+            Assert.Equal(9f, f.Range, 3);
+        }
     }
 }

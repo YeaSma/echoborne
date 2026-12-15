@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6402335}
   - component: {fileID: 6402336}
+  - component: {fileID: 6402337}
   m_Layer: 0
   m_Name: Sinir (dip golu)
   m_TagString: Untagged
@@ -174,6 +175,19 @@ CapsuleCollider:
   m_Height: 6
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &6402337
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6402334}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 0
 --- !u!1 &13067799
 GameObject:
   m_ObjectHideFlags: 0
@@ -2945,7 +2959,7 @@ ParticleSystem:
           m_PostInfinity: 2
           m_RotationOrder: 4
       cycleCount: 1
-      repeatInterval: 0.0001
+      repeatInterval: 0.01
       probability: 1
   SizeModule:
     enabled: 0
@@ -6833,6 +6847,7 @@ GameObject:
   m_Component:
   - component: {fileID: 65273197}
   - component: {fileID: 65273198}
+  - component: {fileID: 65273199}
   m_Layer: 0
   m_Name: Sinir Sag (lav kanali)
   m_TagString: Untagged
@@ -6876,6 +6891,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 3, z: 29}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &65273199
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 65273196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 5.5
 --- !u!1 &77907248
 GameObject:
   m_ObjectHideFlags: 0
@@ -29092,6 +29120,7 @@ GameObject:
   - component: {fileID: 523200405}
   - component: {fileID: 523200407}
   - component: {fileID: 523200406}
+  - component: {fileID: 523200408}
   m_Layer: 0
   m_Name: Havuz Kayasi Ust
   m_TagString: Untagged
@@ -29170,6 +29199,28 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 523200404}
+  m_Mesh: {fileID: 4300000, guid: 387b70ee600f26342a8dcf35fd3209cb, type: 2}
+--- !u!64 &523200408
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 523200404}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 387b70ee600f26342a8dcf35fd3209cb, type: 2}
 --- !u!1 &528864804
 GameObject:
@@ -44468,6 +44519,7 @@ GameObject:
   m_Component:
   - component: {fileID: 743169138}
   - component: {fileID: 743169139}
+  - component: {fileID: 743169140}
   m_Layer: 0
   m_Name: Sinir Arka (lav nehri)
   m_TagString: Untagged
@@ -44511,6 +44563,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 32, y: 3, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &743169140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 743169137}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 7.5
 --- !u!1 &744239970
 GameObject:
   m_ObjectHideFlags: 0
@@ -61063,6 +61128,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1137721228}
   - component: {fileID: 1137721229}
+  - component: {fileID: 1137721230}
   m_Layer: 0
   m_Name: Sinir (lav havuzu)
   m_TagString: Untagged
@@ -61107,6 +61173,19 @@ MeshCollider:
   m_Convex: 1
   m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: 787ce0da06d15cc4cb1a498ac163b4be, type: 2}
+--- !u!114 &1137721230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1137721227}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 0
 --- !u!1 &1139656504
 GameObject:
   m_ObjectHideFlags: 0
@@ -71155,6 +71234,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1345006024}
   - component: {fileID: 1345006025}
+  - component: {fileID: 1345006026}
   m_Layer: 0
   m_Name: Sinir Sol Arka
   m_TagString: Untagged
@@ -71198,6 +71278,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 3, z: 14.4}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1345006026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1345006023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 1.5
 --- !u!1 &1350847903
 GameObject:
   m_ObjectHideFlags: 0
@@ -78008,6 +78101,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1552760434}
   - component: {fileID: 1552760435}
+  - component: {fileID: 1552760436}
   m_Layer: 0
   m_Name: Sinir Sol On
   m_TagString: Untagged
@@ -78051,6 +78145,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 3, z: 11.4}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1552760436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1552760433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 1.5
 --- !u!1 &1552993102
 GameObject:
   m_ObjectHideFlags: 0
@@ -78242,6 +78349,7 @@ GameObject:
   - component: {fileID: 1572243430}
   - component: {fileID: 1572243432}
   - component: {fileID: 1572243431}
+  - component: {fileID: 1572243433}
   m_Layer: 0
   m_Name: Havuz Kayasi Alt
   m_TagString: Untagged
@@ -78320,6 +78428,28 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1572243429}
+  m_Mesh: {fileID: 4300000, guid: f5488742267b87d418a7b3811d9107ae, type: 2}
+--- !u!64 &1572243433
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1572243429}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 1
+  m_CookingOptions: 30
   m_Mesh: {fileID: 4300000, guid: f5488742267b87d418a7b3811d9107ae, type: 2}
 --- !u!1 &1576175757
 GameObject:
@@ -84026,6 +84156,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1745891755}
   - component: {fileID: 1745891756}
+  - component: {fileID: 1745891757}
   m_Layer: 0
   m_Name: Sinir On
   m_TagString: Untagged
@@ -84069,6 +84200,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 32, y: 3, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1745891757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1745891754}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2
 --- !u!1 &1748721655
 GameObject:
   m_ObjectHideFlags: 0
