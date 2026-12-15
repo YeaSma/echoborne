@@ -152,6 +152,60 @@ namespace Echoborne.Tests
             }
         }
 
+        // ayak tabanı zemine (y 0) değer: bekleme klibinin altı evresinde her ayağın en alçak noktası yerde,
+        // topuğu ve ucu yerden en çok 3 cm yukarıda (avcının topuğu 8 cm havada kalıyordu)
+        [UnityTest]
+        public IEnumerator Koylulerin_ayaklari_yere_basar()
+        {
+            NpcBody[] all = Object.FindObjectsByType<NpcBody>(FindObjectsSortMode.None);
+            for (int phase = 0; phase < 6; phase++)
+            {
+                foreach (NpcBody npc in all)
+                {
+                    AnimationState idle = npc.GetComponentInChildren<Animation>()["Bekle"];
+                    idle.normalizedTime = phase / 6f;
+                    idle.speed = 0f;
+                }
+                yield return null;
+                yield return null;
+                foreach (NpcBody npc in all)
+                    foreach (string side in new[] { "Left", "Right" })
+                    {
+                        List<Vector3> foot = FootVertices(npc, side);
+                        Vector3 ahead = npc.transform.forward;
+                        float back = foot.Min(v => Vector3.Dot(v, ahead)), front = foot.Max(v => Vector3.Dot(v, ahead)), third = (front - back) * 0.3f;
+                        float heel = foot.Where(v => Vector3.Dot(v, ahead) < back + third).Min(v => v.y);
+                        float toe = foot.Where(v => Vector3.Dot(v, ahead) > front - third).Min(v => v.y);
+                        string who = npc.Speaker + " " + side + ", evre " + phase;
+                        Assert.That(foot.Min(v => v.y), Is.InRange(-0.02f, 0.015f), who + ": taban yere değmiyor.");
+                        Assert.Less(heel, 0.03f, who + ": topuk havada.");
+                        Assert.Less(toe, 0.03f, who + ": ayak ucu havada.");
+                    }
+            }
+        }
+
+        // en çok ağırlığı bu ayağın kemiklerinde olan köşeler, dünyada
+        private static List<Vector3> FootVertices(NpcBody npc, string side)
+        {
+            SkinnedMeshRenderer skin = npc.GetComponentInChildren<SkinnedMeshRenderer>();
+            Transform[] bones = skin.bones;
+            BoneWeight[] weights = skin.sharedMesh.boneWeights;
+            Mesh baked = new Mesh();
+            skin.BakeMesh(baked, true);
+            Vector3[] verts = baked.vertices;
+            Object.Destroy(baked);
+            Matrix4x4 world = Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, Vector3.one);
+            List<Vector3> foot = new List<Vector3>();
+            for (int i = 0; i < verts.Length; i++)
+            {
+                string bone = bones[weights[i].boneIndex0].name;
+                if (bone.EndsWith(side + "Foot") || bone.Contains(side + "Toe"))
+                    foot.Add(world.MultiplyPoint3x4(verts[i]));
+            }
+            Assert.Greater(foot.Count, 50, npc.Speaker + " " + side + " ayağı bulunamadı.");
+            return foot;
+        }
+
         [UnityTest]
         public IEnumerator Yanina_gidip_E_ile_konusulur()
         {

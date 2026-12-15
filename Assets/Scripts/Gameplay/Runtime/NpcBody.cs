@@ -13,6 +13,8 @@ namespace Echoborne.Gameplay
         [SerializeField] private float upright;            // oturanın belini doğrultur: klipte yüzü masaya giriyordu
         [SerializeField] private Transform head;
         [SerializeField] private Transform turner;         // dönen görünüş
+        [SerializeField] private Transform[] feet;         // ayak bilekleri
+        [SerializeField] private float footPitch;          // oturuşta ayak ucunu kaldırır (derece): klipte topuk havada kalıyordu
         [SerializeField] private float noticeRange = 5f;
         [SerializeField] private float bodyTurn = 35f, headTurn = 40f;   // en çok (derece)
 
@@ -85,6 +87,9 @@ namespace Echoborne.Gameplay
             if (upright > 0f)
                 for (int i = 0; i < back.Length; i++)
                     back[i].localRotation = Quaternion.Slerp(back[i].localRotation, straight[i], upright);
+            if (footPitch != 0f && feet != null)
+                foreach (Transform f in feet)
+                    f.Rotate(turner.right, -footPitch, Space.World);
             if (seated || player == null)
                 return;
             Vector3 d = player.position - transform.position;
