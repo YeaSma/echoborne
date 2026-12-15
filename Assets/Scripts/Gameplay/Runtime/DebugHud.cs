@@ -52,15 +52,7 @@ namespace Echoborne.Gameplay
                 style.normal.textColor = Color.white;
             }
 
-            Damageable hp = player.Health;
-            WeaponBase weapon = player.Weapons.Current;
             string text =
-                "Can: " + Mathf.CeilToInt(hp.Health.Current) + " / " + Mathf.CeilToInt(hp.Health.Max) +
-                (hp.IsDead ? "  (öldün)" : "") + "\n" +
-                "Silah: " + (weapon != null ? weapon.DisplayName : "-") +
-                "  (" + (player.Weapons.CurrentIndex + 1) + "/" + player.Weapons.Count + ")\n" +
-                "Beceri: " + Ready(weapon != null ? weapon.SkillCooldown01 : 0f) +
-                "   Atılma: " + Ready(player.DashCooldown01) + "\n\n" +
                 "F1: yapay zekâ modu\n" +
                 GolemBrainHub.Summary();
 

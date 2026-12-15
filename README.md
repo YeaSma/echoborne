@@ -47,3 +47,10 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 ```
 dotnet test ci/Core.Tests/Echoborne.Core.Tests.csproj
 ```
+
+## Demirci, kor ve iksirler
+- **Kor parçası:** ölen golem yere parlayan kor taşları saçar (Oda 1'in golemi 3, Oda 2'nin mobu 6, boss 40). Yaklaşınca (3 m) taşlar oyuncuya akar. Kor ölünce kaybolmaz, oyun kapanana dek kalır.
+- **Demirci:** köyde demirciye E; kısa konuşmanın ardından dükkân açılır, oyun durur. Yadigâr kılıç 3 kademe (hasar +%20 / +%40 / +%65), ruh yayı 3 kademe (+%25 / +%50 / +%80; yay sandıktan alınmadıysa kilitli); fiyatlar 15 / 35 / 70 kor. İksir 12 kor, her türden en çok 3 taşınır. Fare, W/S ve Enter ile alınır; Esc, E ya da sağ tık kapatır.
+- **İksirler (45 sn, yeniden içmek süreyi yeniler, birikmez):** 1 Öfke (hasar ×1,35), 2 Rüzgâr (hız ×1,3, atılma daha sık), 3 Taş Deri (alınan hasar ×0,6). Gamepad'de d-pad sol, yukarı, sağ. Köye ilk gelişte demirci bir Taş Deri iksirini bedava verir.
+- **Sol alt köşe:** can barı, eldeki silahın becerisi ve atılma (bekleme daireyi saat yönünde doldurur), can barının üstünde 1 2 3 iksir yuvaları (adet ve kalan süre), kor sayacı.
+- Yükseltmeler ve iksirler yalnız klavye-fareyle oynayan oyuncuya işler; eğitim ve ölçüm botunda her çarpan 1'dir, golemin gözlemine iksir girmez. Kor taşı `Echoborne > Kor taşını kur` ile kurulur (`Assets/Resources/KorParcasi.prefab`); dükkân, HUD ve simgeler koddan çizilir (`SmithShop`, `PlayerHud`, `GearIcons`), kurallar `Smithy.cs`'de ve CI'da sınanır.
