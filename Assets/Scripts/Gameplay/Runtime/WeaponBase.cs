@@ -24,12 +24,30 @@ namespace Echoborne.Gameplay
         public bool Equipped { get; private set; }
         protected Damageable Owner { get; private set; }
 
+        private PlayerController wielder;
+
+        // demirci kademesi × Öfke iksiri. Silahın kendi değerleri değişmez, vuruşta çarpılır. Bot ve eğitimde hep 1.
+        public float DamageScale
+        {
+            get
+            {
+                if (wielder == null || !wielder.RestartsRun)
+                    return 1f;
+                RunProgress run = RunProgress.Current;
+                Gear g = Kind;
+                return Smithy.DamageScale(g, run.Level(g)) * run.Belt.DamageScale(Time.time);
+            }
+        }
+
+        public Gear Kind { get { return this is BowWeapon ? Gear.Bow : Gear.Sword; } }
+
         private static readonly Collider[] hitBuffer = new Collider[64];
         private readonly HashSet<Damageable> hitThisSwing = new HashSet<Damageable>();
 
         protected virtual void Awake()
         {
             Owner = GetComponentInParent<Damageable>();
+            wielder = GetComponentInParent<PlayerController>();
         }
 
         public abstract bool TryAttack();
@@ -57,6 +75,7 @@ namespace Echoborne.Gameplay
 
             hitThisSwing.Clear();
             int hits = 0;
+            damage *= DamageScale;
             for (int i = 0; i < count; i++)
             {
                 Damageable target = hitBuffer[i].GetComponentInParent<Damageable>();
