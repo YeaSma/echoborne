@@ -9,7 +9,7 @@ namespace Echoborne.Gameplay
     // görünür, öğretici, açılış, ölüm ışığı ve geçişte gizlenir, konuşurken söner. Batch koşuda hiç kurulmaz.
     public class PlayerHud : MonoBehaviour
     {
-        // tek çerçeve bloğu (Emre, 2026-12-15: "barın boyu çok küçük ... iksirler ve skiller can barına oranla fazla büyük"):
+        // tek blok (Emre, 2026-12-15: "barın boyu çok küçük ... iksirler ve skiller can barına oranla fazla büyük"):
         // altta uzun can barı ve sağında küçük beceri/atılma daireleri; üstte sola yaslı iksirler, yanında kor, becerinin üstünde Q
         private const float Margin = 22f, Pad = 18f, Width = 564f, Height = 126f;
         private const float Circle = 44f, Slot = 40f, BarWidth = 410f, BarHeight = 38f, Row2 = Pad + BarHeight + 12f + Slot * 0.5f;
@@ -133,9 +133,9 @@ namespace Echoborne.Gameplay
             Vector2 zero = Vector2.zero, mid = Vector2.one * 0.5f;
             root = UiKit.Rect("Sol Alt", all, zero, zero, new Vector2(Margin, Margin), new Vector2(Width, Height));
 
-            // köşeyi koyulaştıran yumuşak gölge ve dövme demir çerçeveli levha: açık zeminde de okunur
+            // köşeyi koyulaştıran yumuşak gölge: açık zeminde de okunur. Ortak çerçeve yok (Emre, 2026-12-15: "her şeyi bir
+            // çerçevenin içine koymak hoş olmamış"); her öğenin kendi kenarı yeter
             UiKit.Image(UiKit.Rect("Golge", root, mid, mid, new Vector2(-10f, -20f), new Vector2(Width + 260f, Height + 180f)), UiKit.Soft, new Color(0f, 0f, 0f, 0.5f));
-            UiKit.Framed(UiKit.Fill("Cerceve", root), 0.8f, 0.9f);
 
             // can barı: kendi ince çerçevesinde, sayı tam ortada
             RectTransform bar = UiKit.Rect("Can", root, zero, zero, new Vector2(Pad, Pad), new Vector2(BarWidth, BarHeight));
