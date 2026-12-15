@@ -250,8 +250,9 @@ namespace Echoborne.EditorTools
         }
 
         // meşeler (x, z, boy, dönüş). Kamera güneyden 40° bakar: oyuncunun girebildiği yerde kamerayla arasına ağaç
-        // girmesin diye (Emre, 2026-12-15) çitin içindeki iki meşe çitin dışına, sol arka köşedeki çam arkaya alındı.
-        private static readonly float[,] Oaks = { { 18.3f, 1.4f, 6.6f, 40f }, { -17.6f, 4.4f, 5.6f, 200f }, { -22f, 4f, 7.5f, 90f }, { 21f, -5f, 6.5f, 140f } };
+        // girmesin diye (Emre, 2026-12-15) çitin içindeki iki meşe çitin dışına, sol arka köşedeki çam arkaya alındı;
+        // sağdaki meşe evin önünde kalsın diye oradaki çam geriye.
+        private static readonly float[,] Oaks = { { 18f, -2.4f, 6.6f, 40f }, { -17.6f, 4.4f, 5.6f, 200f }, { -22f, 4f, 7.5f, 90f }, { 21f, -5f, 6.5f, 140f } };
 
         // çamlar (x, z, boy); dönüşleri sıradan
         private static readonly float[,] Pines =
@@ -259,7 +260,7 @@ namespace Echoborne.EditorTools
             { -13.4f, 13.6f, 8.5f }, { -4f, 12.9f, 7.2f },
             { -5.6f, 15f, 9f }, { -9.4f, 16.4f, 10f }, { -12.8f, 18f, 9.5f }, { -2.4f, 17f, 8f },
             { -17f, 8.8f, 8f }, { -18.6f, 0.6f, 7.5f }, { -17.4f, -6.2f, 6.2f }, { -21.5f, -2f, 8.5f }, { -24f, 10f, 10f }, { -22.5f, 19f, 11f },
-            { 16.9f, 9.4f, 7.6f }, { 17.4f, -1.6f, 7f }, { 18.6f, -8f, 6.4f }, { 23.4f, 1f, 8.5f }, { 24f, 10.4f, 10f }, { 20f, 14f, 9f },
+            { 16.9f, 9.4f, 7.6f }, { 23.8f, -2f, 7f }, { 18.6f, -8f, 6.4f }, { 23.4f, 1f, 8.5f }, { 24f, 10.4f, 10f }, { 20f, 14f, 9f },
             { 7.6f, 19.6f, 7f }, { 14f, 19.4f, 8.5f }, { -9f, 20.6f, 10f }, { -17.5f, 23f, 11f }, { 0.6f, 21.4f, 8.5f }, { 9.4f, 25f, 9f }, { -1f, 27f, 11f },
             { 18f, 26f, 11f }, { -27f, 15f, 11f }, { 28f, 16f, 11f }, { -27f, 3f, 9f }, { 27.5f, -4f, 8f },
         };
