@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -75,7 +76,52 @@ namespace Echoborne.Gameplay
             t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (align == TextAnchor.MiddleLeft || align == TextAnchor.MiddleCenter || align == TextAnchor.MiddleRight)
+            {
+                for (int s = 0; s < 4; s++)
+                    CapShift(font, (FontStyle)s);   // kurulumda ölç: yeniden çizim sırasında font dokusu büyümesin
+                r.gameObject.AddComponent<MiddleText>();
+            }
             return t;
+        }
+
+        // Legacy Text, Middle* hizada fontun satır kutusunu ortalar, harfleri değil. OS'tan gelen Segoe UI'da bu kutu harflerin
+        // çok altına iner: rakam ve büyük harfler boyun ~%25'i kadar aşağı kayar (Palatino'da ~%2,5). Bu, "0H" bandının (rakam
+        // ve büyük harf yüksekliği) merkezini kutunun merkezine getiren yukarı kaymayı, font boyunun oranı olarak verir.
+        // Font ve biçem başına bir kez ölçülür; MiddleText uygular.
+        private static readonly Dictionary<Font, float[]> capShift = new Dictionary<Font, float[]>();
+
+        public static float CapShift(Font font, FontStyle style)
+        {
+            if (font == null)
+                return 0f;
+            float[] k;
+            if (!capShift.TryGetValue(font, out k))
+                capShift[font] = k = new[] { float.NaN, float.NaN, float.NaN, float.NaN };
+            int i = Mathf.Clamp((int)style, 0, 3);
+            if (!float.IsNaN(k[i]))
+                return k[i];
+            const int size = 100;
+            TextGenerationSettings g = new TextGenerationSettings
+            {
+                font = font, fontSize = size, fontStyle = style, textAnchor = TextAnchor.MiddleCenter,
+                generationExtents = new Vector2(1000f, 400f), pivot = new Vector2(0.5f, 0.5f), scaleFactor = 1f,
+                color = Color.white, lineSpacing = 1f, richText = false, generateOutOfBounds = true,
+                horizontalOverflow = HorizontalWrapMode.Overflow, verticalOverflow = VerticalWrapMode.Overflow
+            };
+            TextGenerator gen = new TextGenerator();
+            gen.Populate("0H", g);
+            IList<UIVertex> v = gen.verts;
+            float lo = float.MaxValue, hi = float.MinValue;
+            for (int q = 0; q + 3 < v.Count; q += 4)
+            {
+                float a = Mathf.Min(v[q].position.y, v[q + 2].position.y), b = Mathf.Max(v[q].position.y, v[q + 2].position.y);
+                if (b - a < 1f)
+                    continue;   // boş dörtgen
+                lo = Mathf.Min(lo, a);
+                hi = Mathf.Max(hi, b);
+            }
+            return k[i] = lo < hi ? -(lo + hi) * 0.5f / size : 0f;
         }
 
         // ---------------- çizilen şekiller ----------------
