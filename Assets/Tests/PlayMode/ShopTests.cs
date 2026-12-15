@@ -207,7 +207,7 @@ namespace Echoborne.Tests
             Golem g = Spawn(new Vector3(3f, 0f, 4f));
             yield return Until(() => g.IsActive, 8f, "Golem uyanmadı.");
             g.Health.TakeDamage(9999f, player.transform.position);
-            Assert.AreEqual(EmberRules.SmallDrop, EmberPiece.All.Sum(p => p.Value), "A golemi 3 kor düşürmedi.");
+            Assert.AreEqual(EmberRules.SmallDrop, EmberPiece.All.Sum(p => p.Value), "A golemi küçük düşüşü bırakmadı.");
             Assert.IsTrue(EmberPiece.All.All(p => p.GetComponentInChildren<Collider>() == null), "Kor taşının çarpıştırıcısı var.");
             yield return new WaitForSeconds(1.5f);
             Assert.AreEqual(0, RunProgress.Current.Embers, "Uzaktaki kor kendiliğinden geldi.");
@@ -219,7 +219,7 @@ namespace Echoborne.Tests
                 mid += p.transform.position / EmberPiece.All.Count;
             Put(player.transform, new Vector3(mid.x + 0.4f, 0.05f, mid.z));
             yield return Until(() => EmberPiece.All.Count == 0, 4f, "Kor toplanmadı.");
-            Assert.AreEqual(3, RunProgress.Current.Embers);
+            Assert.AreEqual(EmberRules.SmallDrop, RunProgress.Current.Embers);
 
             // bot: düşmez; elle düşenler de toplanmaz
             player.RestartsRun = false;
@@ -230,7 +230,7 @@ namespace Echoborne.Tests
             EmberDrops.Drop(player.transform.position + Vector3.right, 6);
             yield return new WaitForSeconds(2f);
             Assert.AreEqual(6, EmberPiece.All.Sum(p => p.Value), "Bot koru topladı.");
-            Assert.AreEqual(3, RunProgress.Current.Embers);
+            Assert.AreEqual(EmberRules.SmallDrop, RunProgress.Current.Embers);
         }
 
         [UnityTest, Timeout(60000)]

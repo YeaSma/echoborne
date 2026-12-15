@@ -7,20 +7,21 @@ namespace Echoborne.Core.Tests
     public class SmithyTests
     {
         [Theory]
-        [InlineData(45f, 3)]
-        [InlineData(90f, 3)]
-        [InlineData(200f, 6)]
-        [InlineData(1200f, 40)]
+        [InlineData(45f, 1)]
+        [InlineData(90f, 1)]
+        [InlineData(200f, 2)]
+        [InlineData(1200f, 15)]
         public void Golem_turune_gore_kor_dusurur(float maxHealth, int embers)
         {
             Assert.Equal(embers, EmberRules.DropFor(maxHealth));
         }
 
         [Theory]
-        [InlineData(3)]
-        [InlineData(6)]
-        [InlineData(40)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(15)]
         [InlineData(13)]
+        [InlineData(40)]
         public void Kor_taslara_bolunurken_toplam_korunur(int total)
         {
             int[] pieces = EmberRules.Split(total);
@@ -28,6 +29,30 @@ namespace Echoborne.Core.Tests
             Assert.True(pieces.Length <= EmberRules.MaxPieces);
             Assert.All(pieces, p => Assert.True(p >= 1));
             Assert.Empty(EmberRules.Split(0));
+        }
+
+        // Bir tam run'ın düşmanları: Arena dalgaları 3+4+5 A, Oda 2 dalgaları 3+4+5+6 B, bir boss C
+        // (ArenaSceneBuilder.SetWaves, Oda2SceneBuilder.SetWaves; sahne değişirse burası da değişir).
+        private const int RunSmall = 12, RunMid = 18, RunBoss = 1;
+
+        [Fact]
+        public void Tumunu_doldurmak_dort_bes_run_surer()
+        {
+            int perRun = EmberRules.RunTotal(RunSmall, RunMid, RunBoss);
+            Assert.Equal(63, perRun);
+            Assert.Equal(2 * (Smithy.UpgradePrice(0) + Smithy.UpgradePrice(1) + Smithy.UpgradePrice(2)), Smithy.FullGearCost());
+            Assert.Equal(240, Smithy.FullGearCost());
+            Assert.InRange(Smithy.RunsToFill(perRun), 4, 5);
+            Assert.Equal(2, Smithy.RunsToFill(184));   // eski 3/6/40: Emre'nin "2 run"u
+        }
+
+        [Fact]
+        public void Ilk_kademe_ilk_runda_alinir()
+        {
+            // tam run kademe 1'i rahat alır; ölünce bile Oda 1 ve Oda 2'nin ilk iki B'si yeter
+            Assert.True(EmberRules.RunTotal(RunSmall, RunMid, RunBoss) >= Smithy.UpgradePrice(0));
+            Assert.True(EmberRules.RunTotal(RunSmall, 2, 0) >= Smithy.UpgradePrice(0));
+            Assert.True(EmberRules.RunTotal(RunSmall, 1, 0) < Smithy.UpgradePrice(0));
         }
 
         [Fact]

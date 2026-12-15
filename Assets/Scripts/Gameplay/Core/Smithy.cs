@@ -4,9 +4,11 @@ using System.Collections.Generic;
 namespace Echoborne.Gameplay
 {
     // Kor parçası: ölen golemin bıraktığı para. Golemin türü can tavanından okunur (A 90, B 200, boss C 1200).
+    // Emre, 2026-12-15: "2 run atıp fullenebiliyorsun, düşen kor sayısını azaltırız". Eski 3/6/40 ile tam run 184 kor (2 run);
+    // 1/2/15 ile 63 kor, iki silahın bütün kademeleri (240) 4 tam run sürer, ölüm ya da iksir alımıyla 5.
     public static class EmberRules
     {
-        public const int SmallDrop = 3, MidDrop = 6, BossDrop = 40;
+        public const int SmallDrop = 1, MidDrop = 2, BossDrop = 15;
         public const float MidHealth = 150f, BossHealth = 1000f;
         public const int MaxPieces = 10;                 // yerde en çok bu kadar taş; büyük düşüş iri taşlara bölünür
         public const float Magnet = 3f, Reach = 0.55f;   // çekilmeye başladığı ve toplandığı uzaklık (m)
@@ -17,6 +19,12 @@ namespace Echoborne.Gameplay
             if (maxHealth >= BossHealth) return BossDrop;
             if (maxHealth >= MidHealth) return MidDrop;
             return SmallDrop;
+        }
+
+        // bir run'ın koru: Oda 1'in A golemleri, Oda 2'nin B golemleri ve boss
+        public static int RunTotal(int small, int mid, int bosses)
+        {
+            return small * SmallDrop + mid * MidDrop + bosses * BossDrop;
         }
 
         // toplamı taşlara böler: her taş en az 1, en çok MaxPieces taş, toplam korunur
@@ -102,6 +110,18 @@ namespace Echoborne.Gameplay
 
         // sıradaki kademenin fiyatı; en üstteyse 0
         public static int UpgradePrice(int level) { return level >= 0 && level < MaxLevel ? Prices[level] : 0; }
+
+        // iki silahın bütün kademeleri: "tümünü doldurmak"
+        public static int FullGearCost()
+        {
+            int n = 0;
+            for (int i = 0; i < MaxLevel; i++)
+                n += Prices[i];
+            return 2 * n;
+        }
+
+        // her run'da perRun kor gelirse tümünü doldurmak kaç run sürer (ölünce kor kaybolmaz)
+        public static int RunsToFill(int perRun) { return perRun > 0 ? (FullGearCost() + perRun - 1) / perRun : int.MaxValue; }
 
         public static float Bonus(Gear g, int level)
         {
