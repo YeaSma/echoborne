@@ -11,6 +11,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private Camera aimCamera;
 
         private InputAction move, attack, skill, dash, switchWeapon, interact;
+        private readonly InputAction[] potions = new InputAction[PotionBelt.Kinds];
 
         public bool InteractPressed { get { return interact.WasPressedThisFrame(); } }
         public Vector2 Move { get { return move.ReadValue<Vector2>(); } }
@@ -20,6 +21,19 @@ namespace Echoborne.Gameplay
         public bool SkillPressed { get { return skill.WasPressedThisFrame(); } }
         public bool DashPressed { get { return dash.WasPressedThisFrame(); } }
         public bool SwitchPressed { get { return switchWeapon.WasPressedThisFrame(); } }
+
+        // iksir tuşu: 1 Öfke, 2 Rüzgâr, 3 Taş Deri (gamepad: d-pad sol, yukarı, sağ); basılmadıysa -1.
+        // Arayüzde (IPlayerInput) değil: bot iksir içmez.
+        public int PotionPressed
+        {
+            get
+            {
+                for (int i = 0; i < potions.Length; i++)
+                    if (potions[i].WasPressedThisFrame())
+                        return i;
+                return -1;
+            }
+        }
 
         private void Awake()
         {
@@ -51,21 +65,33 @@ namespace Echoborne.Gameplay
             interact = new InputAction("Interact", InputActionType.Button);
             interact.AddBinding("<Keyboard>/e");
             interact.AddBinding("<Gamepad>/rightShoulder");
+
+            string[] pad = { "left", "up", "right" };
+            for (int i = 0; i < potions.Length; i++)
+            {
+                potions[i] = new InputAction("Potion" + (i + 1), InputActionType.Button);
+                potions[i].AddBinding("<Keyboard>/" + (i + 1));
+                potions[i].AddBinding("<Keyboard>/numpad" + (i + 1));
+                potions[i].AddBinding("<Gamepad>/dpad/" + pad[i]);
+            }
         }
 
         private void OnEnable()
         {
             move.Enable(); attack.Enable(); skill.Enable(); dash.Enable(); switchWeapon.Enable(); interact.Enable();
+            foreach (InputAction p in potions) p.Enable();
         }
 
         private void OnDisable()
         {
             move.Disable(); attack.Disable(); skill.Disable(); dash.Disable(); switchWeapon.Disable(); interact.Disable();
+            foreach (InputAction p in potions) p.Disable();
         }
 
         private void OnDestroy()
         {
             move.Dispose(); attack.Dispose(); skill.Dispose(); dash.Dispose(); switchWeapon.Dispose(); interact.Dispose();
+            foreach (InputAction p in potions) p.Dispose();
         }
 
         private void Update()

@@ -34,7 +34,7 @@ namespace Echoborne.Gameplay
         public static readonly string[] Required =
         {
             "ilk_olum", "olum_a", "olum_b", "olum_c", "olum_d", "boss",
-            "demirci_1", "demirci_2", "asker_1", "asker_2", "avci_1", "avci_2", "tuccar_1", "tuccar_2",
+            "demirci_1", "demirci_2", "demirci_hediye", "asker_1", "asker_2", "avci_1", "avci_2", "tuccar_1", "tuccar_2",
         };
 
         public DialogueSection[] Sections;

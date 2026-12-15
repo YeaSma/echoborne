@@ -45,6 +45,11 @@ namespace Echoborne.Gameplay
         public Damageable Health { get { return health; } }
         public bool RestartsRun { get; set; }      // ölünce köye döner; yalnız insan oyuncuda, bot yerinde yeniden doğar
         public bool Frozen { get; set; }           // oda değişirken: girişe bakmaz, hasar almaz
+        public event System.Action<Potion> Drank;   // içme parıltısı ve HUD bunu dinler
+
+        // iksirin hıza ve atılmaya etkisi; yalnız klavye-fare oyuncusunda, bot ve eğitimde hep 1
+        public float SpeedScale { get { return RestartsRun ? RunProgress.Current.Belt.MoveScale(Time.time) : 1f; } }
+
         public bool InteractPressed { get { return !Frozen && !GameFreeze.BlocksInput && !health.IsDead && input != null && input.InteractPressed; } }
 
         private void Awake()
@@ -105,6 +110,12 @@ namespace Echoborne.Gameplay
             }
             if (input == null)
                 return;
+            health.TakenScale = RestartsRun ? RunProgress.Current.Belt.TakenScale(now) : 1f;
+
+            KeyboardMouseInput keys = input as KeyboardMouseInput;
+            int potion = RestartsRun && keys != null ? keys.PotionPressed : -1;
+            if (potion >= 0)
+                Drink((Potion)potion);
 
             Vector2 m = input.Move;
             Vector3 moveDir = new Vector3(m.x, 0f, m.y);
@@ -112,8 +123,11 @@ namespace Echoborne.Gameplay
                 moveDir.Normalize();
 
             // atılma
-            if (input.DashPressed && dashTimer.TryTrigger(now))
+            if (input.DashPressed && dashTimer.IsReady(now))
             {
+                // Rüzgâr iksiri beklemeyi kısaltır; süre yalnız atılırken değişir ki bekleme oranı geri kaymasın
+                dashTimer.Duration = dashCooldown * (RestartsRun ? RunProgress.Current.Belt.DashCooldownScale(now) : 1f);
+                dashTimer.TryTrigger(now);
                 dashDirection = moveDir.sqrMagnitude > 0.01f ? moveDir.normalized : transform.forward;
                 dashEndsAt = now + dashDuration;
                 weapons.Interrupt();   // gerili ok yuvarlanırken çıkmasın
@@ -147,12 +161,24 @@ namespace Echoborne.Gameplay
                 weapons.Skill();
 
             // hareket
-            Vector3 planar = dashing ? dashDirection * dashSpeed : moveDir * (moveSpeed * weapons.MoveScale);
+            Vector3 planar = dashing ? dashDirection * dashSpeed : moveDir * (moveSpeed * weapons.MoveScale * SpeedScale);
             if (body.isGrounded && verticalSpeed < 0f)
                 verticalSpeed = -2f;
             verticalSpeed += gravity * Time.deltaTime;
             body.Move((planar + Vector3.up * verticalSpeed) * Time.deltaTime);
             PlanarVelocity = planar;
+        }
+
+        // iksir içer: adet düşer, etki 45 sn; yeniden içmek süreyi yeniler. Bot, donmuş ya da ölü oyuncu içemez.
+        public bool Drink(Potion potion)
+        {
+            if (!RestartsRun || Frozen || health.IsDead || GameFreeze.Active)
+                return false;
+            if (!RunProgress.Current.Belt.Drink(potion, Time.time))
+                return false;
+            GameSound.Play(Sfx.Kaya, transform.position + Vector3.up, 1.5f);
+            Drank?.Invoke(potion);
+            return true;
         }
 
         private void OnDied()

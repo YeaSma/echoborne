@@ -29,28 +29,34 @@
             { "Speaker": "Tüccar", "Text": "Bu gece kimse kapısını sürgülemez. Yıllardır ilk defa." }
         ] },
         { "Id": "demirci_1", "Lines": [
-            { "Speaker": "Demirci", "Text": "O kılıcı ben dövmedim, keşke dövseydim. Bunca taşa vurdun, ağzı hâlâ ilk günkü gibi." },
-            { "Speaker": "Demirci", "Text": "Üst üste üç kere vur. Üçüncüsünde bütün ağırlığı biner." }
+            { "Speaker": "Demirci", "Text": "O kılıcı ben dövmedim, keşke dövseydim. Ama ağzını açarım, kor getirirsen." },
+            { "Speaker": "Demirci", "Text": "Golem dağılınca dökülen korları topla. Bu köyde başka para geçmez." }
         ] },
         { "Id": "demirci_2", "Lines": [
-            { "Speaker": "Demirci", "Text": "Etrafını sararlarsa kılıcı çevir, hepsine birden değsin. Sonra biraz bekle, kolun dinlensin." }
+            { "Speaker": "Demirci", "Text": "Gel bakalım. Kılıcı mı bileyelim, yoksa raftan bir şişe mi?" }
+        ] },
+        { "Id": "demirci_hediye", "Lines": [
+            { "Speaker": "Demirci", "Text": "Dur. Öyle çıplak inme aşağı, al şunu." },
+            { "Speaker": "Demirci", "Text": "Taş Deri. İçince derin taşa döner, darbe sana az geçer. Bu seferlik benden." }
         ] },
         { "Id": "asker_1", "Lines": [
-            { "Speaker": "Eski Asker", "Text": "Dev golem lavın kıyısında yatıyor, paramparça. Ölü sanma, küçükleri kırdıkça toplanıp kalkıyor." }
+            { "Speaker": "Eski Asker", "Text": "Dev golem lavın kıyısında yatıyor, paramparça. Ölü sanma, küçükleri kırdıkça toplanıp kalkıyor." },
+            { "Speaker": "Eski Asker", "Text": "Demircinin kırmızı şişesini içen bir arkadaşım vardı. Golemi tek başına devirdi, sonra üç gün uyudu." }
         ] },
         { "Id": "asker_2", "Lines": [
             { "Speaker": "Eski Asker", "Text": "Bizim bölük üç gün indi oraya. İlk gün taşlar bize çarpıyordu, üçüncü gün önümüzü kesiyordu." },
             { "Speaker": "Eski Asker", "Text": "Öğreniyorlar. Sen de her inişte başka biri ol." }
         ] },
         { "Id": "avci_1", "Lines": [
-            { "Speaker": "Avcı", "Text": "Bir yay bulursan kılıcı bırakma, ikisini sırayla kullan. Uzağa alışan taş yakında şaşırır." }
+            { "Speaker": "Avcı", "Text": "Bir yay bulursan kılıcı bırakma, ikisini sırayla kullan. Uzağa alışan taş yakında şaşırır." },
+            { "Speaker": "Avcı", "Text": "Raftaki mavi şişe ayağı hafifletir. Kaçarken de kovalarken de işe yarar." }
         ] },
         { "Id": "avci_2", "Lines": [
             { "Speaker": "Avcı", "Text": "Kolunu kaldırdığını gördün mü, yana atıl. Vurduktan sonra bir an donar, o an senindir." }
         ] },
         { "Id": "tuccar_1", "Lines": [
             { "Speaker": "Tüccar", "Text": "Golem dağılınca içinden kor parçaları dökülür, gördün mü? Eskiden çuvalla çıkarırlardı." },
-            { "Speaker": "Tüccar", "Text": "Şimdi çıkaran kalmadı. Çıkarmaya inen de." }
+            { "Speaker": "Tüccar", "Text": "Topla hepsini, demirciye götür. Benim tezgâhta kor geçmez, onunkinde geçer." }
         ] },
         { "Id": "tuccar_2", "Lines": [
             { "Speaker": "Tüccar", "Text": "Şu sandıkların sahipleri aşağı indi. Dönerlerse yerinde bulsunlar diye hiçbirini açmadım." }
