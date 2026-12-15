@@ -44,9 +44,18 @@ namespace Echoborne.EditorTools
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
-            Directory.CreateDirectory(Folder);
-            foreach (Pose p in Poses)
-                Save(p.Name, Render(p));
+            // her poz boş sahnede çekilir; bitince açık olan sahne(ler) geri açılır
+            SceneSetup[] before = EditorSceneManager.GetSceneManagerSetup();
+            try
+            {
+                Directory.CreateDirectory(Folder);
+                foreach (Pose p in Poses)
+                    Save(p.Name, Render(p));
+            }
+            finally
+            {
+                Reopen(before);
+            }
             AssetDatabase.Refresh();
 
             string path = "Assets/Resources/" + LessonArt.Path + ".asset";
@@ -63,6 +72,14 @@ namespace Echoborne.EditorTools
             art.Bow = Import("Yay");
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();
+        }
+
+        // kaydedilmemiş (adsız) sahne geri açılamaz: o durumda boş sahnede kalınır
+        private static void Reopen(SceneSetup[] setup)
+        {
+            if (setup.Length == 0 || setup.Any(s => string.IsNullOrEmpty(s.path)))
+                return;
+            EditorSceneManager.RestoreSceneManagerSetup(setup);
         }
 
         private static void Save(string name, Texture2D image)
