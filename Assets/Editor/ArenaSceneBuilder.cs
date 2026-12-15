@@ -22,13 +22,9 @@ namespace Echoborne.EditorTools
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            Material dummyMat = Mat("Manken", new Color(0.55f, 0.42f, 0.26f));
-
             // zemin, duvarlar, dekor, ışık, sis ve post-process
             ArenaEnvironment.Build();
             GameObject player = BuildPlayer();
-            BuildDummy("Manken A", new Vector3(-2.5f, 0f, 3f), dummyMat);
-            BuildDummy("Manken B", new Vector3(3.5f, 0f, 6f), dummyMat);
             BuildGolemSpawner();
             Camera cam = BuildCamera(player.transform);
 
@@ -127,31 +123,6 @@ namespace Echoborne.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static void BuildDummy(string name, Vector3 position, Material mat)
-        {
-            GameObject dummy = new GameObject(name);
-            dummy.transform.position = position;
-            CapsuleCollider col = dummy.AddComponent<CapsuleCollider>();
-            col.height = 1.9f;
-            col.radius = 0.45f;
-            col.center = new Vector3(0f, 0.95f, 0f);
-
-            GameObject wobble = new GameObject("Sallanan");
-            wobble.transform.SetParent(dummy.transform, false);
-            Part(wobble, PrimitiveType.Cylinder, "Direk", new Vector3(0f, 0.6f, 0f), new Vector3(0.12f, 0.6f, 0.12f), mat);
-            Part(wobble, PrimitiveType.Capsule, "Govde", new Vector3(0f, 1.25f, 0f), new Vector3(0.7f, 0.5f, 0.55f), mat);
-            Part(wobble, PrimitiveType.Sphere, "Bas", new Vector3(0f, 1.95f, 0f), new Vector3(0.42f, 0.42f, 0.42f), mat);
-            Part(wobble, PrimitiveType.Cube, "Kol", new Vector3(0f, 1.45f, 0f), new Vector3(1.3f, 0.12f, 0.12f), mat);
-
-            Damageable dmg = dummy.AddComponent<Damageable>();
-            SetField(dmg, "team", Team.Enemy);
-            SetField(dmg, "maxHealth", 60f);
-            SetField(dmg, "flashRenderers", wobble.GetComponentsInChildren<Renderer>());
-
-            TrainingDummy td = dummy.AddComponent<TrainingDummy>();
-            SetField(td, "wobbleRoot", wobble.transform);
-        }
-
         // çıkış doğurucuyu dinler (son dalga), yönergeyi ekrana yazar
         private static void WireExit()
         {
@@ -173,16 +144,39 @@ namespace Echoborne.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static Vector3[] SpawnObstacles()
+        // Yalnız talim mankenleri: kayıtlı Arena'dan siler, doğma alanındaki yerlerini açar; gerisine dokunmaz.
+        // Emre, 2026-12-15: "şu talim mankenleri neden hâlâ duruyor". Bileşen eğitim ve testler için kalır, testler mankeni kendisi kurar.
+        [MenuItem("Echoborne/Talim mankenlerini kaldır")]
+        public static void RemoveDummiesOnly()
         {
-            Vector3[] obstacles = new Vector3[ArenaEnvironment.Obstacles.Length + 2];
-            ArenaEnvironment.Obstacles.CopyTo(obstacles, 0);
-            obstacles[obstacles.Length - 2] = new Vector3(-2.5f, 3f, 1f);  // Manken A
-            obstacles[obstacles.Length - 1] = new Vector3(3.5f, 6f, 1f);   // Manken B
-            return obstacles;
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            foreach (TrainingDummy d in UnityEngine.Object.FindObjectsByType<TrainingDummy>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                UnityEngine.Object.DestroyImmediate(d.gameObject);
+            SetField(UnityEngine.Object.FindAnyObjectByType<GolemSpawner>(), "obstacles", SpawnObstacles());
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
         }
 
-        // golem prefabını taştan kurar, doğurucuya verir; büyük dekor ve mankenler doğma alanı dışında
+        public static void RemoveDummiesBatch()
+        {
+            try
+            {
+                RemoveDummiesOnly();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static Vector3[] SpawnObstacles()
+        {
+            return (Vector3[])ArenaEnvironment.Obstacles.Clone();
+        }
+
+        // golem prefabını taştan kurar, doğurucuya verir; büyük dekor doğma alanı dışında
         private static void BuildGolemSpawner()
         {
             DungeonKit.BuildGolemPrefab();    // eski golemler yedek
@@ -223,19 +217,6 @@ namespace Echoborne.EditorTools
         }
 
         // ---------------- yardımcılar ----------------
-
-        // yalnız görsel parça: collider'ı silinir
-        private static GameObject Part(GameObject parent, PrimitiveType type, string name, Vector3 localPos, Vector3 localScale, Material mat)
-        {
-            GameObject go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            UnityEngine.Object.DestroyImmediate(go.GetComponent<Collider>());
-            go.transform.SetParent(parent.transform, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = localScale;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            return go;
-        }
 
         internal static Material Mat(string name, Color color, float metallic = 0f, float smoothness = 0.25f, Color? emission = null)
         {

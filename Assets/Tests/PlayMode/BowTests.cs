@@ -75,7 +75,7 @@ namespace Echoborne.Tests
         public IEnumerator Ok_nisan_alinan_mankene_germeden_sonra_saplanir()
         {
             yield return Load("Arena", true);
-            TrainingDummy target = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None)[0];
+            TrainingDummy target = TestDummies.SpawnArenaPair()[0];
             Put(player.transform, target.transform.position + new Vector3(0f, 0f, -8f));
             Aim(target.transform.position);
             yield return Draw();
@@ -96,7 +96,7 @@ namespace Echoborne.Tests
         public IEnumerator Ok_ilk_dusmanda_durur_delici_ok_ikisini_de_vurur([Values(false, true)] bool pierce)
         {
             yield return Load("Arena", true);
-            TrainingDummy[] d = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None);
+            TrainingDummy[] d = TestDummies.SpawnArenaPair();
             Put(player.transform, new Vector3(0f, 0.05f, -8f));
             Put(d[0].transform, new Vector3(0f, 0f, -4f));
             Put(d[1].transform, new Vector3(0f, 0f, -1f));
@@ -113,7 +113,7 @@ namespace Echoborne.Tests
         public IEnumerator Atilma_germeyi_keser_ok_cikmaz_bekleme_geri_gelir([Values(false, true)] bool pierce)
         {
             yield return Load("Arena", true);
-            TrainingDummy target = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None)[0];
+            TrainingDummy target = TestDummies.SpawnArenaPair()[0];
             Put(player.transform, target.transform.position + new Vector3(0f, 0f, -8f));
             Aim(target.transform.position);
             yield return Draw();
@@ -150,7 +150,7 @@ namespace Echoborne.Tests
         public IEnumerator Ok_duvarda_durur_arkasina_gecmez()
         {
             yield return Load("Arena", true);
-            TrainingDummy d = Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None)[0];
+            TrainingDummy d = TestDummies.SpawnArenaPair()[0];
             Put(player.transform, new Vector3(0f, 0.05f, -8f));
             Put(d.transform, new Vector3(0f, 0f, -2f));
             GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);

@@ -25,7 +25,7 @@ namespace Echoborne.Tests
             player = Object.FindAnyObjectByType<PlayerController>();
             player.SetInput(player.gameObject.AddComponent<ScriptedPlayerInput>());
             Object.FindAnyObjectByType<GolemSpawner>().AutoRun = false;
-            enemy = Object.FindAnyObjectByType<TrainingDummy>().GetComponent<Damageable>();
+            enemy = TestDummies.SpawnArenaPair()[0].GetComponent<Damageable>();   // sahnede manken yok, test kurar
             yield return null;
         }
 
