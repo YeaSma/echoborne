@@ -175,13 +175,14 @@ namespace Echoborne.Tests
         {
             new object[] { "Oda2", new Vector3(-3f, 0.05f, 9.5f), Vector3.forward, true, 11f, 18.6f },   // lav nehri
             new object[] { "Oda2", new Vector3(12.5f, 0.05f, 2f), Vector3.right, true, 14f, 19.6f },     // lav kanalı
+            new object[] { "Oda2", new Vector3(0f, 0.05f, 9.5f), Vector3.forward, false, 11.45f, 11.5f }, // boss kayası
             new object[] { "Koy", new Vector3(12f, 0.05f, -6.5f), Vector3.right, true, 14.35f, 16.95f },  // çit
             new object[] { "Arena", new Vector3(3f, 0.05f, -12f), Vector3.back, true, 15f, 18.1f },     // alçak ön duvar
             new object[] { "Arena", new Vector3(-12f, 0.05f, 3f), Vector3.left, false, 15f, 15.05f },   // yan duvar
         };
 
         [UnityTest]
-        public IEnumerator Ok_gorunmez_sinirdan_gecer_duvarda_durur([Values(0, 1, 2, 3, 4)] int which)
+        public IEnumerator Ok_gorunmez_sinirdan_gecer_duvarda_durur([Values(0, 1, 2, 3, 4, 5)] int which)
         {
             object[] c = Bounds[which];
             Vector3 from = (Vector3)c[1], dir = (Vector3)c[2];

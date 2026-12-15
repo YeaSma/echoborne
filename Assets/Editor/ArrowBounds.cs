@@ -83,6 +83,28 @@ namespace Echoborne.EditorTools
                 }
         }
 
+        // Oda 2'nin boss kayasının kabuğu çarpışmasız: ok, nehrin sınırını geçince kabuğun içinden geçerdi. Önü sınır kutusunun
+        // içinde kalır (z 11,45 > 11): odadan atılan her ışın önce sınıra çarpar, yürüyüş ve golem ışınları değişmez.
+        // Kabuk dağılınca BossRock bunu kapatır; içinden çıkan akı kayasının kendi çarpışması var.
+        public static void BlockBossRock(GameObject root)
+        {
+            BoxCollider box = root.GetComponent<BoxCollider>();
+            if (box == null)
+                box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 2f, 0.15f);
+            box.size = new Vector3(4f, 4.8f, 3.6f);
+        }
+
+        // Batch: Unity -batchmode -projectPath . -executeMethod Echoborne.EditorTools.ArrowBounds.PatchBossRock -quit
+        public static void PatchBossRock()
+        {
+            Scene s = EditorSceneManager.OpenScene("Assets/Scenes/Oda2.unity", OpenSceneMode.Single);
+            BlockBossRock(GameObject.Find("Boss Kayasi"));
+            EditorSceneManager.MarkSceneDirty(s);
+            EditorSceneManager.SaveScene(s);
+            Debug.Log("[OLCUM] Oda2: boss kayasi oku tutar");
+        }
+
         private static List<Transform> Find(List<Transform> all, string path)
         {
             string[] part = path.Split('/');

@@ -133,6 +133,7 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(br, "dust", dust);
             ArenaSceneBuilder.SetField(br, "view", view);
             ArenaSceneBuilder.SetField(br, "reach", 2.2f);
+            ArrowBounds.BlockBossRock(root);
         }
 
         // kabuk: içteki kayayı saran dikine bazalt bloklar ve tepede bir kaya; çarpışmaları yok (yürünen alanın dışında)
