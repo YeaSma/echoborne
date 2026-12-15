@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Echoborne.Gameplay;
 using NUnit.Framework;
@@ -70,6 +71,68 @@ namespace Echoborne.Tests
                 Assert.That(p.y, Is.InRange(-0.15f, 0.45f), way + " yönünde düştü ya da tırmandı.");
             }
         }
+
+        // kamera güneyden bakar: oyuncunun girebildiği hiçbir yerde kamerayla arasına ağaç girmez
+        [UnityTest]
+        public IEnumerator Agaclar_oyuncuyu_ortmez()
+        {
+#if UNITY_EDITOR
+            // static batch birleşik mesh verdiği için ağacın kendi modeli geçici çarpışma olur
+            Mesh oak = TreeModel("AgacMese"), pine = TreeModel("AgacCam");
+            List<MeshCollider> probes = new List<MeshCollider>();
+            foreach (Transform tree in GameObject.Find("Koy/Agaclar").transform)
+                foreach (MeshFilter mf in tree.GetComponentsInChildren<MeshFilter>())
+                {
+                    GameObject g = new GameObject("Agac Sondasi");
+                    g.layer = 2;   // yürünür yer sınamasına karışmasın
+                    g.transform.SetPositionAndRotation(mf.transform.position, mf.transform.rotation);
+                    g.transform.localScale = mf.transform.lossyScale;
+                    MeshCollider c = g.AddComponent<MeshCollider>();
+                    c.sharedMesh = tree.name == "Mese" ? oak : pine;
+                    probes.Add(c);
+                }
+            Physics.SyncTransforms();
+            CameraRig rig = Object.FindAnyObjectByType<CameraRig>();
+            CharacterController cc = player.GetComponent<CharacterController>();
+            cc.enabled = false;
+            int walkable = 0;
+            HashSet<string> hidden = new HashSet<string>();
+            for (float x = -14f; x <= 14f; x += 0.5f)
+                for (float z = Front + 0.5f; z <= Back - 0.2f; z += 0.5f)
+                {
+                    Vector3 p = new Vector3(x, 0f, z);
+                    if (Physics.CheckCapsule(p + Vector3.up * 0.55f, p + Vector3.up * 1.6f, 0.35f, ~(1 << 2), QueryTriggerInteraction.Ignore))
+                        continue;   // oyuncu sığmaz
+                    walkable++;
+                    player.transform.position = p;
+                    rig.Target = player.transform;
+                    Vector3 eye = rig.transform.position;
+                    foreach (float h in new[] { 0.9f, 1.5f })
+                    {
+                        Vector3 to = p + Vector3.up * h;
+                        foreach (MeshCollider c in probes)
+                            if (c.Raycast(new Ray(eye, to - eye), out RaycastHit _, Vector3.Distance(eye, to)))
+                                hidden.Add(p.ToString("F1"));
+                    }
+                }
+            foreach (MeshCollider c in probes)
+                Object.Destroy(c.gameObject);
+            cc.enabled = true;
+            Assert.Greater(walkable, 1500, "Yürünür yer sayısı şüpheli az.");
+            Assert.IsEmpty(hidden, "Ağaç oyuncuyu örtüyor: " + string.Join(" ", hidden.Take(8)));
+            yield return null;
+#else
+            Assert.Ignore("Ağaç modelleri yalnız editörde okunur.");
+            yield break;
+#endif
+        }
+
+#if UNITY_EDITOR
+        private static Mesh TreeModel(string name)
+        {
+            return UnityEditor.AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Meshy/" + name + ".glb").OfType<Mesh>().First();
+        }
+#endif
 
         [UnityTest]
         public IEnumerator Dort_koylu_klip_oynatir_evreleri_farklidir()
