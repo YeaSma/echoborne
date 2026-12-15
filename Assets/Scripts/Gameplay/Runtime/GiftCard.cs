@@ -29,17 +29,18 @@ namespace Echoborne.Gameplay
         }
     }
 
-    // "Taş Deri iksiri senin": şişe, ne işe yaradığı, hangi tuşla içildiği. Tık, E ya da boşlukla kapanır; açıkken oyun durur.
+    // "Taş Deri iksiri senin": şişe, ne işe yaradığı, hangi tuşla içildiği; solda küçük demirci, dükkânla aynı çerçeve. Tık, E ya da boşlukla kapanır; açıkken oyun durur.
     public class GiftCard : MonoBehaviour
     {
-        private const float Enter = 0.22f, Leave = 0.12f, Deaf = 0.4f, Width = 900f, Height = 470f;
+        private const float Enter = 0.22f, Leave = 0.12f, Deaf = 0.4f, Width = 820f, Height = 420f;
+        private const float SmithWidth = 340f, Overlap = 40f;
 
         public static GiftCard Current { get; private set; }
 
         private PlayerController player;
         private Action done;
         private CanvasGroup all;
-        private RectTransform card, bottle;
+        private RectTransform card, bottle, smith;
         private float openedAt, closedAt = -1f;
 
         public Canvas Canvas { get; private set; }
@@ -76,52 +77,67 @@ namespace Echoborne.Gameplay
 
         private void Build(Potion potion)
         {
-            Vector2 mid = Vector2.one * 0.5f;
+            Vector2 mid = Vector2.one * 0.5f, ml = new Vector2(0f, 0.5f), tl = new Vector2(0f, 1f);
             Color liquid = GearIcons.Potion(potion);
             Canvas = UiKit.Canvas("Canvas", transform, 84);
             RectTransform root = UiKit.Fill("Kart Alani", Canvas.transform);
             all = root.gameObject.AddComponent<CanvasGroup>();
             UiKit.Image(UiKit.Fill("Karartma", root), null, new Color(0.01f, 0.012f, 0.018f, 0.55f));
-            UiKit.Image(UiKit.Rect("Isik", root, mid, mid, new Vector2(0f, 40f), new Vector2(1600f, 900f)), UiKit.Soft, new Color(liquid.r, liquid.g, liquid.b, 0.16f));
+            UiKit.Image(UiKit.Rect("Isik", root, mid, mid, new Vector2(0f, 40f), new Vector2(1600f, 900f)), UiKit.Soft, new Color(liquid.r, liquid.g, liquid.b, 0.14f));
 
-            card = UiKit.Rect("Kart", root, mid, mid, new Vector2(0f, 30f), new Vector2(Width, Height));
-            UiKit.Image(card, UiKit.Round, new Color(UiKit.Panel.r, UiKit.Panel.g, UiKit.Panel.b, 0.96f));
-            UiKit.Image(UiKit.Fill("Cerceve", card), UiKit.Ring, new Color(UiKit.Gold.r, UiKit.Gold.g, UiKit.Gold.b, 0.45f));
+            // dükkândaki gibi: demirci solda, karta yaslı; kartla birlikte ortalanır [Ö]
+            float group = SmithWidth + Width - Overlap, cardX = -group * 0.5f + SmithWidth - Overlap + Width * 0.5f, cardY = 30f;
+            float bottom = cardY - Height * 0.5f, smithX = -group * 0.5f + SmithWidth * 0.5f;
+            UiKit.Image(UiKit.Rect("Ocak", root, mid, mid, new Vector2(smithX, bottom + 90f), new Vector2(620f, 440f)), UiKit.Soft, new Color(UiKit.Ember.r, UiKit.Ember.g, UiKit.Ember.b, 0.16f));
+            smith = UiKit.Rect("Demirci", root, mid, new Vector2(0.5f, 0f), new Vector2(smithX, bottom), new Vector2(SmithWidth, SmithWidth * 4f / 3f));
+            LessonArt art = LessonArt.Load();
+            Texture2D src = art != null ? art.Smith : null;
+            RawImage img = smith.gameObject.AddComponent<RawImage>();
+            img.texture = UiKit.Faded(src, 0.28f, 0.2f);
+            img.raycastTarget = false;
+            img.enabled = src != null;
+            if (src != null)
+                smith.sizeDelta = new Vector2(SmithWidth, SmithWidth * src.height / (float)src.width);
 
-            bottle = UiKit.Rect("Sise", card, new Vector2(0f, 0.5f), mid, new Vector2(180f, 10f), new Vector2(170f, 204f));
-            UiKit.Image(UiKit.Rect("Isik", bottle, mid, mid, Vector2.zero, new Vector2(330f, 330f)), UiKit.Soft, new Color(liquid.r, liquid.g, liquid.b, 0.45f));
+            card = UiKit.Rect("Kart", root, mid, mid, new Vector2(cardX, cardY), new Vector2(Width, Height));
+            UiKit.Image(UiKit.Rect("Golge", card, mid, mid, new Vector2(0f, -12f), new Vector2(Width + 140f, Height + 140f)), UiKit.Soft, new Color(0f, 0f, 0f, 0.6f));
+            UiKit.Framed(UiKit.Fill("Govde", card), 1f, 1f);
+
+            bottle = UiKit.Rect("Sise", card, ml, mid, new Vector2(150f, 6f), new Vector2(140f, 168f));
+            UiKit.Image(UiKit.Rect("Isik", bottle, mid, mid, Vector2.zero, new Vector2(290f, 290f)), UiKit.Soft, new Color(liquid.r, liquid.g, liquid.b, 0.45f));
             UiKit.Image(UiKit.Fill("Cam", bottle), GearIcons.Bottle(potion), Color.white);
 
-            Vector2 ml = new Vector2(0f, 0.5f);
-            UiKit.Label(UiKit.Rect("Ust", card, new Vector2(0f, 1f), ml, new Vector2(330f, -86f), new Vector2(520f, 34f)),
-                "Demirciden", UiKit.Body, 24, UiKit.Dim, TextAnchor.MiddleLeft);
-            Text title = UiKit.Label(UiKit.Rect("Baslik", card, new Vector2(0f, 1f), ml, new Vector2(330f, -140f), new Vector2(540f, 70f)),
-                GearIcons.PotionNames[(int)potion] + " iksiri senin", UiKit.Title, 50, UiKit.Gold, TextAnchor.MiddleLeft);
+            Text from = UiKit.Label(UiKit.Rect("Ust", card, tl, ml, new Vector2(270f, -70f), new Vector2(480f, 30f)),
+                "DEMİRCİDEN", UiKit.Body, 18, UiKit.Brass, TextAnchor.MiddleLeft);
+            from.fontStyle = FontStyle.Bold;
+            Text title = UiKit.Label(UiKit.Rect("Baslik", card, tl, ml, new Vector2(270f, -116f), new Vector2(500f, 62f)),
+                GearIcons.PotionNames[(int)potion] + " iksiri senin", UiKit.Title, 44, UiKit.Gold, TextAnchor.MiddleLeft);
             title.fontStyle = FontStyle.Bold;
-            UiKit.Label(UiKit.Rect("Etki", card, new Vector2(0f, 1f), ml, new Vector2(330f, -208f), new Vector2(520f, 40f)),
-                "Alınan hasar azalır, " + (int)PotionBelt.Duration + " sn sürer.", UiKit.Body, 28, UiKit.Ink, TextAnchor.MiddleLeft);
+            UiKit.Label(UiKit.Rect("Etki", card, tl, ml, new Vector2(270f, -170f), new Vector2(480f, 36f)),
+                "Alınan hasar azalır, " + (int)PotionBelt.Duration + " sn sürer.", UiKit.Body, 24, UiKit.Ink, TextAnchor.MiddleLeft);
 
             // hangi tuş: 1 2 3, bu şişeninki yanar
             for (int i = 0; i < PotionBelt.Kinds; i++)
             {
                 bool mine = i == (int)potion;
-                RectTransform key = UiIcons.Key(card, HudMath.PotionKeys[i], new Vector2(-120f + i * 66f, -70f), new Vector2(52f, 52f), 26);
+                RectTransform key = UiIcons.Key(card, HudMath.PotionKeys[i], new Vector2(-Width * 0.5f + 296f + i * 60f, -62f), new Vector2(46f, 46f), 24);
                 if (mine)
                 {
-                    RectTransform ring = UiKit.Rect("Isik", key, mid, mid, Vector2.zero, new Vector2(86f, 86f));
+                    RectTransform ring = UiKit.Rect("Isik", key, mid, mid, Vector2.zero, new Vector2(80f, 80f));
                     ring.SetAsFirstSibling();
                     UiKit.Image(ring, UiKit.Soft, new Color(liquid.r, liquid.g, liquid.b, 0.8f));
                 }
                 else
                     key.gameObject.AddComponent<CanvasGroup>().alpha = 0.45f;
             }
-            UiKit.Label(UiKit.Rect("Ipucu", card, mid, ml, new Vector2(64f, -70f), new Vector2(300f, 40f)),
-                "iksir iç", UiKit.Body, 28, UiKit.Ink, TextAnchor.MiddleLeft);
+            UiKit.Label(UiKit.Rect("Ipucu", card, mid, ml, new Vector2(-Width * 0.5f + 296f + 3f * 60f - 6f, -62f), new Vector2(200f, 40f)),
+                "iksir iç", UiKit.Body, 24, UiKit.Ink, TextAnchor.MiddleLeft);
 
-            RectTransform pill = UiKit.Rect("Devam", card, new Vector2(1f, 0f), mid, new Vector2(-150f, 60f), new Vector2(200f, 60f));
-            UiKit.Image(pill, UiKit.Round, UiKit.Spirit);
-            Text go = UiKit.Label(UiKit.Fill("Yazi", pill), "Sağ ol", UiKit.Body, 28, new Color(0.04f, 0.07f, 0.1f), TextAnchor.MiddleCenter);
+            RectTransform pill = UiKit.Rect("Devam", card, new Vector2(1f, 0f), mid, new Vector2(-136f, 56f), new Vector2(184f, 56f));
+            UiKit.Sheet(pill, UiKit.Plaque, 0.8f, Color.white);
+            Text go = UiKit.Label(UiKit.Fill("Yazi", pill), "Sağ ol", UiKit.Body, 26, UiKit.Engraved, TextAnchor.MiddleCenter);
             go.fontStyle = FontStyle.Bold;
+            UiKit.Engrave(go);
             Animate();
         }
 
@@ -158,6 +174,7 @@ namespace Echoborne.Gameplay
             float now = Time.unscaledTime, k = UiKit.EaseOut((now - openedAt) / Enter);
             all.alpha = Closed ? 1f - Mathf.Clamp01((now - closedAt) / Leave) : k;
             card.localScale = Vector3.one * (Closed ? Mathf.Lerp(1f, 0.97f, Mathf.Clamp01((now - closedAt) / Leave)) : Mathf.Lerp(0.95f, 1f, k));
+            smith.localScale = card.localScale;
             bottle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(now * 1.6f) * 4f);
             bottle.localScale = Vector3.one * Mathf.Lerp(0.8f, 1f, UiKit.EaseOut((now - openedAt) / 0.35f));
         }
