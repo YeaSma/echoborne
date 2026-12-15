@@ -1,0 +1,60 @@
+{
+    "Sections": [
+        { "Id": "ilk_olum", "Lines": [
+            { "Speaker": "Eski Asker", "Text": "Kaya parladı. En son parladığında saçım daha ağarmamıştı." },
+            { "Speaker": "Demirci", "Text": "Hemen doğrulma. Aşağıda öldün, kaya seni geri verdi." },
+            { "Speaker": "Avcı", "Text": "Koluna bakın. Kayada ne akıyorsa onda da aynısı akıyor." },
+            { "Speaker": "Eski Asker", "Text": "Taşlar seni gördü artık. Nasıl vurduğunu öğrendiler, bir dahakine ona göre gelirler." },
+            { "Speaker": "Tüccar", "Text": "Aşağıdan dönen pek olmaz. Biraz soluklan, zindan bir yere kaçmıyor." }
+        ] },
+        { "Id": "olum_a", "Lines": [
+            { "Speaker": "Demirci", "Text": "Yine sen. Kılıçta çizik yok, bari sende olsaydı da inansaydım." },
+            { "Speaker": "Avcı", "Text": "Hep aynı yandan girmişsindir. Taş bir kere gördüğünü unutmuyor." }
+        ] },
+        { "Id": "olum_b", "Lines": [
+            { "Speaker": "Tüccar", "Text": "Kaya her parladığında yüreğim ağzıma geliyor, haberin olsun." },
+            { "Speaker": "Eski Asker", "Text": "Acele etme. Bırak önce o savursun, sonra sen gir." }
+        ] },
+        { "Id": "olum_c", "Lines": [
+            { "Speaker": "Eski Asker", "Text": "Bu sefer daha uzun kaldın aşağıda. Saydım." },
+            { "Speaker": "Demirci", "Text": "Ben de saydım. Çekici bırakıp kayaya baktım durdum." }
+        ] },
+        { "Id": "olum_d", "Lines": [
+            { "Speaker": "Avcı", "Text": "Neye alıştılarsa onu yapma. Uzak dur, sonra birden yanına gir." },
+            { "Speaker": "Tüccar", "Text": "Ben olsam hiç inmezdim. Ama sana laf anlatılmıyor." }
+        ] },
+        { "Id": "boss", "Lines": [
+            { "Speaker": "Eski Asker", "Text": "Aşağıdaki ses kesildi. Dev golemi sen mi yıktın?" },
+            { "Speaker": "Demirci", "Text": "Kılıcı bırak da soğusun. Sen de otur, ayakta zor duruyorsun." },
+            { "Speaker": "Tüccar", "Text": "Bu gece kimse kapısını sürgülemez. Yıllardır ilk defa." },
+            { "Speaker": "Echoborne", "Text": "Oynadığın için teşekkürler! İstersen devam edebilirsin, zindan hâlâ açık. Biz de oyunu geliştirmeyi sürdürüyoruz." }
+        ] },
+        { "Id": "demirci_1", "Lines": [
+            { "Speaker": "Demirci", "Text": "O kılıcı ben dövmedim, keşke dövseydim. Bunca taşa vurdun, ağzı hâlâ ilk günkü gibi." },
+            { "Speaker": "Demirci", "Text": "Üst üste üç kere vur. Üçüncüsünde bütün ağırlığı biner." }
+        ] },
+        { "Id": "demirci_2", "Lines": [
+            { "Speaker": "Demirci", "Text": "Etrafını sararlarsa kılıcı çevir, hepsine birden değsin. Sonra biraz bekle, kolun dinlensin." }
+        ] },
+        { "Id": "asker_1", "Lines": [
+            { "Speaker": "Eski Asker", "Text": "Dev golem lavın kıyısında yatıyor, paramparça. Ölü sanma, küçükleri kırdıkça toplanıp kalkıyor." }
+        ] },
+        { "Id": "asker_2", "Lines": [
+            { "Speaker": "Eski Asker", "Text": "Bizim bölük üç gün indi oraya. İlk gün taşlar bize çarpıyordu, üçüncü gün önümüzü kesiyordu." },
+            { "Speaker": "Eski Asker", "Text": "Öğreniyorlar. Sen de her inişte başka biri ol." }
+        ] },
+        { "Id": "avci_1", "Lines": [
+            { "Speaker": "Avcı", "Text": "Bir yay bulursan kılıcı bırakma, ikisini sırayla kullan. Uzağa alışan taş yakında şaşırır." }
+        ] },
+        { "Id": "avci_2", "Lines": [
+            { "Speaker": "Avcı", "Text": "Kolunu kaldırdığını gördün mü, yana atıl. Vurduktan sonra bir an donar, o an senindir." }
+        ] },
+        { "Id": "tuccar_1", "Lines": [
+            { "Speaker": "Tüccar", "Text": "Golem dağılınca içinden kor parçaları dökülür, gördün mü? Eskiden çuvalla çıkarırlardı." },
+            { "Speaker": "Tüccar", "Text": "Şimdi çıkaran kalmadı. Çıkarmaya inen de." }
+        ] },
+        { "Id": "tuccar_2", "Lines": [
+            { "Speaker": "Tüccar", "Text": "Şu sandıkların sahipleri aşağı indi. Dönerlerse yerinde bulsunlar diye hiçbirini açmadım." }
+        ] }
+    ]
+}

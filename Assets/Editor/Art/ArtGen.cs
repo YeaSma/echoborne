@@ -19,7 +19,7 @@ namespace Echoborne.EditorTools
 
         // ---------------- gürültü ----------------
 
-        private static float Hash(int x, int y, int z, int seed)
+        internal static float Hash(int x, int y, int z, int seed)
         {
             unchecked
             {
@@ -44,7 +44,7 @@ namespace Echoborne.EditorTools
             return Mathf.Lerp(Mathf.Lerp(a, b, sx), Mathf.Lerp(c, d, sx), sy);
         }
 
-        private static float PFbm(float u, float v, int period, int seed, int octaves)
+        internal static float PFbm(float u, float v, int period, int seed, int octaves)
         {
             float sum = 0f, amp = 0.5f, norm = 0f;
             for (int o = 0; o < octaves; o++)
