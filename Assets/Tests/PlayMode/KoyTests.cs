@@ -36,6 +36,7 @@ namespace Echoborne.Tests
         public IEnumerator Close()
         {
             DialogueBox.ForceInBatch = false;
+            Time.timeScale = 1f;
             if (DialogueBox.Instance != null)
                 Object.Destroy(DialogueBox.Instance.gameObject);
             while (SceneTravel.Busy)
@@ -182,6 +183,24 @@ namespace Echoborne.Tests
                         Assert.Less(toe, 0.03f, who + ": ayak ucu havada.");
                     }
             }
+        }
+
+        // oyun dururken (teşekkür kartı, duraklatma) avcının düzeltilen ayağı kendi kendine dönmez
+        [UnityTest]
+        public IEnumerator Oyun_dururken_ayak_donmez()
+        {
+            yield return new WaitForSeconds(0.5f);
+            NpcBody hunter = Object.FindObjectsByType<NpcBody>(FindObjectsSortMode.None).First(n => n.Speaker == "Avcı");
+            Transform foot = hunter.GetComponentsInChildren<Transform>().First(t => t.name.EndsWith("RightFoot"));
+            Time.timeScale = 0f;
+            yield return null;
+            yield return null;
+            Quaternion held = foot.localRotation;
+            for (int i = 0; i < 30; i++)
+                yield return null;
+            float drift = Quaternion.Angle(held, foot.localRotation);
+            Time.timeScale = 1f;
+            Assert.Less(drift, 0.5f, "Oyun dururken ayak döndü.");
         }
 
         // en çok ağırlığı bu ayağın kemiklerinde olan köşeler, dünyada

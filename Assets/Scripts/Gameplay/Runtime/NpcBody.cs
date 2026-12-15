@@ -26,6 +26,7 @@ namespace Echoborne.Gameplay
         private bool talking;
         private Transform[] back;                          // Spine, Spine1, Spine2
         private Quaternion[] straight;
+        private Quaternion[] pitched;                      // ayağa son yazılan dönüş
 
         public string Speaker { get { return speaker; } }
         public bool Talking { get { return talking; } }
@@ -88,8 +89,17 @@ namespace Echoborne.Gameplay
                 for (int i = 0; i < back.Length; i++)
                     back[i].localRotation = Quaternion.Slerp(back[i].localRotation, straight[i], upright);
             if (footPitch != 0f && feet != null)
-                foreach (Transform f in feet)
-                    f.Rotate(turner.right, -footPitch, Space.World);
+            {
+                if (pitched == null)
+                    pitched = new Quaternion[feet.Length];
+                for (int i = 0; i < feet.Length; i++)
+                {
+                    if (feet[i].localRotation == pitched[i])
+                        continue;   // klip bu kare yazmadı (oyun durmuş): ayak zaten döndürülmüş, üst üste binmesin
+                    feet[i].Rotate(turner.right, -footPitch, Space.World);
+                    pitched[i] = feet[i].localRotation;
+                }
+            }
             if (seated || player == null)
                 return;
             Vector3 d = player.position - transform.position;
