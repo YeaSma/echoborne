@@ -9,12 +9,15 @@ namespace Echoborne.Gameplay
     // görünür, öğretici, açılış, ölüm ışığı ve geçişte gizlenir, konuşurken söner. Batch koşuda hiç kurulmaz.
     public class PlayerHud : MonoBehaviour
     {
-        private const float Margin = 28f, Width = 420f, Height = 200f;
-        private const float Circle = 72f, Slot = 58f, BarWidth = 250f, BarHeight = 32f;
+        // tek çerçeve bloğu (Emre, 2026-12-15: "barın boyu çok küçük ... iksirler ve skiller can barına oranla fazla büyük"):
+        // altta uzun can barı ve sağında küçük beceri/atılma daireleri; üstte sola yaslı iksirler, yanında kor, becerinin üstünde Q
+        private const float Margin = 22f, Pad = 18f, Width = 564f, Height = 126f;
+        private const float Circle = 44f, Slot = 40f, BarWidth = 410f, BarHeight = 38f, Row2 = Pad + BarHeight + 12f + Slot * 0.5f;
         private const float FadeIn = 0.2f, FadeOut = 0.12f, Flash = 0.35f, HintTime = 7f, BurstTime = 0.75f;
 
-        private static readonly Color Life = new Color(0.78f, 0.2f, 0.17f), LifeTrail = new Color(1f, 0.72f, 0.5f);
-        private static readonly Color Track = new Color(1f, 1f, 1f, 0.1f);
+        private static readonly Color LifeTrail = new Color(1f, 0.72f, 0.5f);
+        private static readonly Color Track = new Color(1f, 1f, 1f, 0.08f);
+        private static Sprite lifeSprite;
 
         public static bool ForceInBatch { get; set; }      // test ve kare çekimi için
         public static PlayerHud Current { get; private set; }
@@ -127,97 +130,119 @@ namespace Echoborne.Gameplay
             RectTransform all = UiKit.Fill("Oyuncu", Canvas.transform);
             group = all.gameObject.AddComponent<CanvasGroup>();
             group.alpha = 0f;
-            Vector2 zero = Vector2.zero;
-            root = UiKit.Rect("Sol Alt", all, zero, zero, new Vector2(Margin, Margin - 4f), new Vector2(Width, Height));
+            Vector2 zero = Vector2.zero, mid = Vector2.one * 0.5f;
+            root = UiKit.Rect("Sol Alt", all, zero, zero, new Vector2(Margin, Margin), new Vector2(Width, Height));
 
-            // köşeyi koyulaştıran yumuşak gölge: açık zeminde de okunur
-            UiKit.Image(UiKit.Rect("Golge", root, zero, new Vector2(0.5f, 0.5f), new Vector2(170f, 70f), new Vector2(620f, 330f)), UiKit.Soft, new Color(0f, 0f, 0f, 0.55f));
+            // köşeyi koyulaştıran yumuşak gölge ve dövme demir çerçeveli levha: açık zeminde de okunur
+            UiKit.Image(UiKit.Rect("Golge", root, mid, mid, new Vector2(-10f, -20f), new Vector2(Width + 260f, Height + 180f)), UiKit.Soft, new Color(0f, 0f, 0f, 0.5f));
+            UiKit.Framed(UiKit.Fill("Cerceve", root), 0.8f, 0.9f);
 
-            // can barı
-            RectTransform bar = UiKit.Rect("Can", root, zero, zero, zero, new Vector2(BarWidth, BarHeight));
-            UiKit.Image(bar, UiKit.Round, UiKit.Panel);
+            // can barı: kendi ince çerçevesinde, sayı tam ortada
+            RectTransform bar = UiKit.Rect("Can", root, zero, zero, new Vector2(Pad, Pad), new Vector2(BarWidth, BarHeight));
+            UiKit.Image(bar, null, new Color(0.02f, 0.015f, 0.015f, 0.95f));
             RectTransform inner = UiKit.Fill("Ic", bar);
-            inner.offsetMin = new Vector2(5f, 5f);
-            inner.offsetMax = new Vector2(-5f, -5f);
-            UiKit.Image(inner, UiKit.Round, new Color(1f, 1f, 1f, 0.06f)).pixelsPerUnitMultiplier = 2.4f;
-            lifeTrail = BarPart("Iz", inner, LifeTrail);
-            lifeFill = BarPart("Dolu", inner, Life);
+            inner.offsetMin = new Vector2(7f, 7f);
+            inner.offsetMax = new Vector2(-7f, -7f);
+            UiKit.Image(inner, null, new Color(0.16f, 0.03f, 0.03f, 0.9f));
+            lifeTrail = BarPart("Iz", inner, null, LifeTrail);
+            lifeFill = BarPart("Dolu", inner, LifeSprite, Color.white);
+            UiKit.Image(UiKit.Fill("Cerceve", bar), UiKit.Frame, Color.white).pixelsPerUnitMultiplier = 1f / 0.62f;
             lifeText = UiKit.Label(UiKit.Fill("Sayi", bar), "", UiKit.Body, 19, UiKit.Ink, TextAnchor.MiddleCenter);
             lifeText.fontStyle = FontStyle.Bold;
-            Shadow(lifeText);
+            UiKit.Outline(lifeText);
 
-            // beceri ve atılma
-            skill = MakeDial("Beceri", new Vector2(BarWidth + 14f + Circle * 0.5f, Circle * 0.5f - 6f), "Sağ tık", GearIcons.Spin);
-            dash = MakeDial("Atilma", new Vector2(BarWidth + 22f + Circle * 1.5f, Circle * 0.5f - 6f), "Boşluk", GearIcons.Dash);
+            // beceri ve atılma: barın sağ ucunda, onunla aynı satırda
+            float x = Pad + BarWidth + 14f + Circle * 0.5f, y = Pad + BarHeight * 0.5f;
+            skill = MakeDial("Beceri", new Vector2(x, y), UiIcons.RightMouse, new Vector2(11f, 16f), GearIcons.Spin);
+            dash = MakeDial("Atilma", new Vector2(x + Circle + 10f, y), GearIcons.SpaceBar, new Vector2(18f, 9f), GearIcons.Dash);
 
-            // eldeki silah: becerinin üstünde, yay varsa Q ve öbür silah
-            RectTransform chip = UiKit.Rect("Silah", root, zero, new Vector2(0.5f, 0f), new Vector2(BarWidth + 14f + Circle * 0.5f + 40f, Circle + 8f), new Vector2(156f, 40f));
-            UiKit.Image(chip, UiKit.Round, UiKit.Panel);
-            weaponIcon = UiKit.Image(UiKit.Rect("Elde", chip, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(26f, 0f), new Vector2(32f, 32f)), GearIcons.Sword, UiKit.Ink);
-            qKey = KeyPill(chip, "Q", new Vector2(78f, 0f), new Vector2(30f, 24f), new Vector2(0f, 0.5f));
-            otherIcon = UiKit.Image(UiKit.Rect("Oteki", chip, new Vector2(1f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-26f, 0f), new Vector2(26f, 26f)), GearIcons.Bow, UiKit.Dim);
+            // eldeki silah ve Q: beceri dairesinin üstüne iliştirilmiş küçük demir levha
+            RectTransform chip = UiKit.Rect("Silah", root, zero, mid, new Vector2(x + 6f, Row2), new Vector2(104f, 32f));
+            UiKit.Sheet(chip, UiKit.Slab, 0.6f, Color.white);
+            weaponIcon = UiKit.Image(UiKit.Rect("Elde", chip, new Vector2(0f, 0.5f), mid, new Vector2(20f, 0f), new Vector2(24f, 24f)), GearIcons.Sword, UiKit.Ink);
+            qKey = KeyPill(chip, "Q", new Vector2(52f, 0f), new Vector2(20f, 20f), new Vector2(0f, 0.5f));
+            otherIcon = UiKit.Image(UiKit.Rect("Oteki", chip, new Vector2(1f, 0.5f), mid, new Vector2(-19f, 0f), new Vector2(20f, 20f)), GearIcons.Bow, UiKit.Dim);
 
-            // iksir yuvaları: can barının üstünde
+            // iksir yuvaları: barın üstünde, sola yaslı
             for (int i = 0; i < slots.Length; i++)
-                slots[i] = MakeSlot((Potion)i, new Vector2(Slot * 0.5f + i * (Slot + 12f), BarHeight + 12f + Slot * 0.5f));
+                slots[i] = MakeSlot((Potion)i, new Vector2(Pad + Slot * 0.5f + 6f + i * (Slot + 12f), Row2));
 
-            // kor sayacı: yuvaların üstünde
-            emberBox = UiKit.Rect("Kor", root, zero, new Vector2(0f, 0.5f), new Vector2(0f, BarHeight + Slot + 42f), new Vector2(112f, 34f));
-            UiKit.Image(emberBox, UiKit.Round, UiKit.Panel);
-            UiKit.Image(UiKit.Rect("Isik", emberBox, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(20f, 0f), new Vector2(46f, 46f)), UiKit.Soft, new Color(1f, 0.5f, 0.15f, 0.35f));
-            UiKit.Image(UiKit.Rect("Tas", emberBox, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(20f, 0f), new Vector2(26f, 26f)), GearIcons.EmberStone, Color.white);
-            RectTransform num = UiKit.Rect("Sayi", emberBox, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(40f, 0f), new Vector2(68f, 34f));
-            emberText = UiKit.Label(num, "0", UiKit.Body, 22, new Color(1f, 0.8f, 0.55f), TextAnchor.MiddleLeft);
+            // kor sayacı: iksirlerin sağında
+            emberBox = UiKit.Rect("Kor", root, zero, new Vector2(0f, 0.5f), new Vector2(Pad + 3f * (Slot + 12f) + 12f, Row2), new Vector2(96f, 32f));
+            UiKit.Sheet(emberBox, UiKit.Slab, 0.6f, Color.white);
+            UiKit.Image(UiKit.Rect("Isik", emberBox, new Vector2(0f, 0.5f), mid, new Vector2(19f, 0f), new Vector2(46f, 46f)), UiKit.Soft, new Color(1f, 0.5f, 0.15f, 0.4f));
+            UiKit.Image(UiKit.Rect("Tas", emberBox, new Vector2(0f, 0.5f), mid, new Vector2(19f, 0f), new Vector2(22f, 22f)), GearIcons.EmberStone, Color.white);
+            RectTransform num = UiKit.Rect("Sayi", emberBox, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(36f, 0f), new Vector2(58f, 32f));
+            emberText = UiKit.Label(num, "0", UiKit.Body, 20, new Color(1f, 0.82f, 0.58f), TextAnchor.MiddleLeft);
             emberText.fontStyle = FontStyle.Bold;
 
-            // bir defalık ipucu
-            RectTransform h = UiKit.Rect("Ipucu", root, zero, new Vector2(0f, 0.5f), new Vector2(0f, BarHeight + Slot + 82f), new Vector2(190f, 34f));
+            // bir defalık ipucu: bloğun üstünde
+            RectTransform h = UiKit.Rect("Ipucu", root, zero, zero, new Vector2(0f, Height + 8f), new Vector2(176f, 32f));
             hint = h.gameObject.AddComponent<CanvasGroup>();
             hint.alpha = 0f;
-            UiKit.Image(h, UiKit.Round, new Color(UiKit.Spirit.r * 0.25f, UiKit.Spirit.g * 0.25f, UiKit.Spirit.b * 0.3f, 0.9f));
-            UiKit.Image(UiKit.Fill("Cerceve", h), UiKit.Ring, new Color(UiKit.Spirit.r, UiKit.Spirit.g, UiKit.Spirit.b, 0.6f));
-            UiKit.Label(UiKit.Fill("Yazi", h), "1 2 3: iksir iç", UiKit.Body, 19, UiKit.Ink, TextAnchor.MiddleCenter);
+            UiKit.Sheet(h, UiKit.Slab, 0.6f, Color.white);
+            UiKit.Label(UiKit.Fill("Yazi", h), "1 2 3: iksir iç", UiKit.Body, 18, UiKit.Ink, TextAnchor.MiddleCenter);
 
             // içme parıltısı: oyuncunun üstünde, kendi renginde
-            burstRoot = UiKit.Rect("Parilti", all, zero, new Vector2(0.5f, 0.5f), zero, new Vector2(10f, 10f));
-            burstGlow = UiKit.Image(UiKit.Rect("Isik", burstRoot, Vector2.one * 0.5f, Vector2.one * 0.5f, zero, new Vector2(260f, 260f)), UiKit.Soft, Color.clear);
-            burstRing = UiKit.Image(UiKit.Rect("Halka", burstRoot, Vector2.one * 0.5f, Vector2.one * 0.5f, zero, new Vector2(150f, 150f)), GearIcons.Ring, Color.clear);
+            burstRoot = UiKit.Rect("Parilti", all, zero, mid, zero, new Vector2(10f, 10f));
+            burstGlow = UiKit.Image(UiKit.Rect("Isik", burstRoot, mid, mid, zero, new Vector2(260f, 260f)), UiKit.Soft, Color.clear);
+            burstRing = UiKit.Image(UiKit.Rect("Halka", burstRoot, mid, mid, zero, new Vector2(150f, 150f)), GearIcons.Ring, Color.clear);
             for (int i = 0; i < sparks.Length; i++)
-                sparks[i] = UiKit.Image(UiKit.Rect("Kivilcim", burstRoot, Vector2.one * 0.5f, Vector2.one * 0.5f, zero, new Vector2(22f, 22f)), UiKit.Soft, Color.clear);
+                sparks[i] = UiKit.Image(UiKit.Rect("Kivilcim", burstRoot, mid, mid, zero, new Vector2(22f, 22f)), UiKit.Soft, Color.clear);
             burstRoot.gameObject.SetActive(false);
         }
 
-        private static Image BarPart(string name, RectTransform parent, Color color)
+        // dolu kısım: koyu kızıldan canlı kırmızıya, üstte ince parlaklık
+        private static Sprite LifeSprite
+        {
+            get
+            {
+                if (lifeSprite != null)
+                    return lifeSprite;
+                const int w = 128, h = 16;
+                Texture2D t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                Color deep = new Color(0.42f, 0.05f, 0.05f), bright = new Color(0.9f, 0.17f, 0.12f);
+                for (int y = 0; y < h; y++)
+                    for (int i = 0; i < w; i++)
+                    {
+                        Color c = Color.Lerp(deep, bright, i / (w - 1f));
+                        float v = y / (h - 1f);
+                        c = Color.Lerp(c * 0.8f, Color.Lerp(c, Color.white, 0.25f), v * v);   // üst kenar ışık alır
+                        c.a = 1f;
+                        t.SetPixel(i, y, c);
+                    }
+                t.Apply();
+                return lifeSprite = Sprite.Create(t, new Rect(0, 0, w, h), Vector2.one * 0.5f);
+            }
+        }
+
+        private static Image BarPart(string name, RectTransform parent, Sprite sprite, Color color)
         {
             RectTransform r = UiKit.Rect(name, parent, Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
             r.anchorMax = new Vector2(1f, 1f);
-            Image i = UiKit.Image(r, UiKit.Round, color);
-            i.pixelsPerUnitMultiplier = 2.4f;
-            return i;
+            return UiKit.Image(r, sprite, color);
         }
 
-        private static void Shadow(Text t)
-        {
-            UnityEngine.UI.Shadow s = t.gameObject.AddComponent<UnityEngine.UI.Shadow>();
-            s.effectColor = new Color(0f, 0f, 0f, 0.7f);
-            s.effectDistance = new Vector2(1.5f, -1.5f);
-        }
-
-        private Dial MakeDial(string name, Vector2 center, string key, Sprite icon)
+        // demir çerçeveli daire; tuşu sağ altta küçük bir rozet (sağ tık: fare, boşluk: ␣), daireden taşmaz
+        private Dial MakeDial(string name, Vector2 center, Sprite key, Vector2 keySize, Sprite icon)
         {
             Vector2 mid = Vector2.one * 0.5f;
             Dial d = new Dial();
             d.Root = UiKit.Rect(name, root, Vector2.zero, mid, center, new Vector2(Circle, Circle));
-            d.Glow = UiKit.Image(UiKit.Rect("Parlama", d.Root, mid, mid, Vector2.zero, Vector2.one * (Circle * 1.9f)), UiKit.Soft, Color.clear);
-            UiKit.Image(UiKit.Fill("Zemin", d.Root), GearIcons.Disc, UiKit.Panel);
-            UiKit.Image(UiKit.Fill("Iz", d.Root), GearIcons.Ring, Track);
-            d.Fill = UiKit.Image(UiKit.Fill("Dolum", d.Root), GearIcons.Ring, UiKit.Spirit);
+            d.Glow = UiKit.Image(UiKit.Rect("Parlama", d.Root, mid, mid, Vector2.zero, Vector2.one * (Circle * 2f)), UiKit.Soft, Color.clear);
+            UiKit.Image(UiKit.Fill("Zemin", d.Root), GearIcons.Disc, new Color(0.04f, 0.04f, 0.05f, 0.96f));
+            RectTransform ring = UiKit.Rect("Halka", d.Root, mid, mid, Vector2.zero, Vector2.one * (Circle * 0.84f));
+            UiKit.Image(UiKit.Fill("Iz", ring), GearIcons.Ring, Track);
+            d.Fill = UiKit.Image(UiKit.Fill("Dolum", ring), GearIcons.Ring, UiKit.Spirit);
             d.Fill.type = Image.Type.Filled;
             d.Fill.fillMethod = Image.FillMethod.Radial360;
             d.Fill.fillOrigin = (int)Image.Origin360.Top;
             d.Fill.fillClockwise = true;
-            d.Icon = UiKit.Image(UiKit.Rect("Simge", d.Root, mid, mid, Vector2.zero, new Vector2(40f, 40f)), icon, UiKit.Ink);
-            KeyPill(d.Root, key, new Vector2(Circle * 0.5f - 6f, -Circle * 0.5f + 6f), new Vector2(key.Length * 8.5f + 16f, 22f), mid);
+            UiKit.Image(UiKit.Fill("Cerceve", d.Root), UiKit.RimRing, Color.white);
+            d.Icon = UiKit.Image(UiKit.Rect("Simge", d.Root, mid, mid, Vector2.zero, new Vector2(24f, 24f)), icon, UiKit.Ink);
+            RectTransform badge = UiKit.Rect("Tus", d.Root, mid, mid, new Vector2(Circle * 0.3f, -Circle * 0.3f), new Vector2(keySize.x + 10f, keySize.y + 8f));
+            UiKit.Sheet(badge, UiKit.Slab, 0.45f, Color.white);
+            UiKit.Image(UiKit.Rect("Isaret", badge, mid, mid, Vector2.zero, keySize), key, UiKit.Ink);
             return d;
         }
 
@@ -228,31 +253,32 @@ namespace Echoborne.Gameplay
             s.Root = UiKit.Rect(GearIcons.PotionNames[(int)p], root, Vector2.zero, mid, center, new Vector2(Slot, Slot));
             s.Group = s.Root.gameObject.AddComponent<CanvasGroup>();
             Color c = GearIcons.Potion(p);
-            s.Glow = UiKit.Image(UiKit.Rect("Isik", s.Root, mid, mid, Vector2.zero, Vector2.one * (Slot * 1.8f)), UiKit.Soft, Color.clear);
-            UiKit.Image(UiKit.Fill("Zemin", s.Root), GearIcons.Disc, UiKit.Panel);
-            UiKit.Image(UiKit.Fill("Iz", s.Root), GearIcons.Ring, Track);
-            s.Time = UiKit.Image(UiKit.Fill("Sure", s.Root), GearIcons.Ring, Color.Lerp(c, Color.white, 0.25f));
+            s.Glow = UiKit.Image(UiKit.Rect("Isik", s.Root, mid, mid, Vector2.zero, Vector2.one * (Slot * 2f)), UiKit.Soft, Color.clear);
+            UiKit.Image(UiKit.Fill("Zemin", s.Root), GearIcons.Disc, new Color(0.04f, 0.04f, 0.05f, 0.96f));
+            RectTransform ring = UiKit.Rect("Halka", s.Root, mid, mid, Vector2.zero, Vector2.one * (Slot * 0.84f));
+            UiKit.Image(UiKit.Fill("Iz", ring), GearIcons.Ring, Track);
+            s.Time = UiKit.Image(UiKit.Fill("Sure", ring), GearIcons.Ring, Color.Lerp(c, Color.white, 0.25f));
             s.Time.type = Image.Type.Filled;
             s.Time.fillMethod = Image.FillMethod.Radial360;
             s.Time.fillOrigin = (int)Image.Origin360.Top;
             s.Time.fillClockwise = false;   // kalan süre saatin tersine erir
             s.Time.fillAmount = 0f;
-            UiKit.Image(UiKit.Rect("Sise", s.Root, mid, mid, new Vector2(0f, 1f), new Vector2(34f, 41f)), GearIcons.Bottle(p), Color.white);
-            KeyPill(s.Root, HudMath.PotionKeys[(int)p], new Vector2(-Slot * 0.5f + 6f, Slot * 0.5f - 6f), new Vector2(22f, 22f), mid);
-            RectTransform count = UiKit.Rect("Adet", s.Root, mid, mid, new Vector2(Slot * 0.5f - 8f, -Slot * 0.5f + 8f), new Vector2(30f, 22f));
-            s.Count = UiKit.Label(count, "0", UiKit.Body, 18, UiKit.Ink, TextAnchor.MiddleCenter);
+            UiKit.Image(UiKit.Fill("Cerceve", s.Root), UiKit.RimRing, Color.white);
+            UiKit.Image(UiKit.Rect("Sise", s.Root, mid, mid, new Vector2(0f, 1f), new Vector2(21f, 25f)), GearIcons.Bottle(p), Color.white);
+            KeyPill(s.Root, HudMath.PotionKeys[(int)p], new Vector2(-Slot * 0.5f + 5f, Slot * 0.5f - 5f), new Vector2(18f, 18f), mid);
+            RectTransform count = UiKit.Rect("Adet", s.Root, mid, mid, new Vector2(Slot * 0.5f - 4f, -Slot * 0.5f + 5f), new Vector2(22f, 20f));
+            s.Count = UiKit.Label(count, "0", UiKit.Body, 16, UiKit.Ink, TextAnchor.MiddleCenter);
             s.Count.fontStyle = FontStyle.Bold;
-            Shadow(s.Count);
+            UiKit.Outline(s.Count, 1f);
             return s;
         }
 
-        // köşedeki tuş etiketi
+        // köşedeki tuş etiketi: küçük demir rozet
         private static RectTransform KeyPill(RectTransform parent, string label, Vector2 pos, Vector2 size, Vector2 anchor)
         {
             RectTransform r = UiKit.Rect("Tus " + label, parent, anchor, new Vector2(0.5f, 0.5f), pos, size);
-            UiKit.Image(r, UiKit.Round, new Color(0.16f, 0.17f, 0.2f, 0.96f)).pixelsPerUnitMultiplier = 2.6f;
-            UiKit.Image(UiKit.Fill("Cerceve", r), UiKit.Ring, new Color(1f, 1f, 1f, 0.28f)).pixelsPerUnitMultiplier = 2.6f;
-            Text t = UiKit.Label(UiKit.Fill("Yazi", r), label, UiKit.Body, 14, UiKit.Ink, TextAnchor.MiddleCenter);
+            UiKit.Sheet(r, UiKit.Slab, 0.4f, Color.white);
+            Text t = UiKit.Label(UiKit.Fill("Yazi", r), label, UiKit.Body, 13, UiKit.Ink, TextAnchor.MiddleCenter);
             t.fontStyle = FontStyle.Bold;
             return r;
         }

@@ -15,7 +15,7 @@ namespace Echoborne.Gameplay
         public static readonly string[] PotionNames = { "Öfke", "Rüzgâr", "Taş Deri" };
         public static readonly Color Ember = new Color(1f, 0.55f, 0.16f);
 
-        private static Sprite sword, bow, spin, pierce, dash, ember, ring, disc;
+        private static Sprite sword, bow, spin, pierce, dash, ember, ring, disc, space;
         private static readonly Dictionary<int, Sprite> bottles = new Dictionary<int, Sprite>();
 
         public static Color Potion(Potion p) { return PotionColors[(int)p]; }
@@ -176,6 +176,24 @@ namespace Echoborne.Gameplay
                     Color col = UiIcons.Over(UiIcons.Clear(crust), Ember, Cover(o));
                     col = UiIcons.Over(col, crust, Cover(Mathf.Abs(o + 2f) - 2f) * 0.8f);
                     return UiIcons.Over(col, hot, Cover(c) * Mathf.Clamp01(0.6f + 0.4f * (-c / 8f)));
+                });
+            }
+        }
+
+        // boşluk tuşu işareti (␣): HUD rozetinde "Boşluk" yazısı daireden taşıyordu
+        public static Sprite SpaceBar
+        {
+            get
+            {
+                if (space != null)
+                    return space;
+                return space = UiIcons.Draw(48, 24, (x, y) =>
+                {
+                    Vector2 p = new Vector2(x, y);
+                    float d = Segment(p, new Vector2(-16f, -5f), new Vector2(16f, -5f));
+                    d = Mathf.Min(d, Segment(p, new Vector2(-16f, -5f), new Vector2(-16f, 6f)));
+                    d = Mathf.Min(d, Segment(p, new Vector2(16f, -5f), new Vector2(16f, 6f)));
+                    return White(d - 2.6f);
                 });
             }
         }
