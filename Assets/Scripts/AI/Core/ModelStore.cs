@@ -7,19 +7,21 @@ namespace Echoborne.AI
     public enum AiMode
     {
         Untrained,   // eğitimsiz: rastgele başlar
-        Trained      // eğitimli: oyuna gömülü ön eğitimli modelden başlar
+        Trained      // eğitimli: oyun her açılışta gömülü ön eğitimli modelden başlar
     }
 
     public enum ModelSource
     {
-        Saved,       // kullanıcının cihazındaki kayıt (persistentDataPath altında, modun kendi klasörü)
+        Session,     // bu süreçte bellekte yaşayan ağ: oyun açıkken menüden yeniden seçilince öğrendikleriyle sürer
         Embedded     // oyuna gömülü model (salt okunur)
     }
 
     // Hangi model nereden okunur, nereye yazılır. Kurallar:
-    //  - eğitimsiz mod hiçbir modeli okumaz, yalnız kendi klasörüne yazar; eğitimli klasöre asla yazmaz;
-    //  - eğitimli mod önce kendi kaydını, yoksa gömülü modeli okur;
-    //  - gömülü modele hiçbir mod yazmaz (yazma yolu hep persistentDataPath altındadır).
+    //  - eğitimsiz mod hiçbir modeli okumaz, her başlangıçta rastgele ağ kurar; yalnız kendi klasörüne yazar, eğitimli klasöre asla;
+    //  - eğitimli mod önce bu süreçteki ağını, yoksa (oyun yeni açıldıysa) gömülü modeli okur; diskteki kayıt okunmaz
+    //    (Emre, 2026-12-16: her açılış ön eğitimli modelden, oyun açıkken oyuncunun öğrettiği kalır);
+    //  - kayıt dosyası yalnız yazılır (inceleme ve dışa aktarma için); gömülü modele hiçbir mod yazmaz
+    //    (yazma yolu hep persistentDataPath altındadır).
     public static class ModelStore
     {
         public const string FileName = "golem.bytes";
@@ -39,7 +41,7 @@ namespace Echoborne.AI
         public static IReadOnlyList<ModelSource> ReadOrder(AiMode mode)
         {
             return mode == AiMode.Trained
-                ? new[] { ModelSource.Saved, ModelSource.Embedded }
+                ? new[] { ModelSource.Session, ModelSource.Embedded }
                 : new ModelSource[0];
         }
 

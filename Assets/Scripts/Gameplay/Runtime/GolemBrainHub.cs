@@ -19,8 +19,12 @@ namespace Echoborne.Gameplay
         public const int TargetEvery = 500;
         public const string EmbeddedResource = "AI/golem";   // Assets/Resources/AI/golem.bytes
         private const float SaveEvery = 60f;
+        public const string FromEmbedded = "gömülü model";
+        public const string FromSession = "bu oturumun ağı";
+        public const string FromNothing = "yeni (rastgele)";
 
         private static DQNAgent agent;
+        private static DQNAgent session;   // eğitimli modun bu süreçteki ağı: menüden yeniden seçilince sürer; Reset ve süreç başı siler
         private static AiMode mode = DefaultMode();
         private static float nextSave;
         private static readonly Sink sink = new Sink();
@@ -53,32 +57,46 @@ namespace Echoborne.Gameplay
 
         private static AiMode DefaultMode() { return AiMode.Untrained; }
 
+        // Okuma sırası ModelStore'da: eğitimli mod önce bu süreçteki ağını, yoksa gömülü modeli alır; diskteki kayıt okunmaz.
         private static DQNAgent Create(AiMode m)
         {
-            var a = new DQNAgent(GolemObservation.Size, GolemLayout.ActionCount, GolemLayout.Hidden, LearningRate, Gamma,
-                ModelStore.UntrainedEpsilon, EpsilonMin, EpsilonDecay, BatchSize, Memory, TargetEvery);
-            LoadedFrom = "yeni (rastgele)";
+            nextSave = Time.unscaledTime + SaveEvery;
+            DQNAgent a = null;
+            LoadedFrom = FromNothing;
             foreach (ModelSource source in ModelStore.ReadOrder(m))
             {
-                if (source == ModelSource.Saved && a.TryLoad(WritePath(m)))
+                if (source == ModelSource.Session && session != null)
                 {
-                    LoadedFrom = WritePath(m);
-                    break;
+                    LoadedFrom = FromSession;
+                    return session;
                 }
                 if (source == ModelSource.Embedded)
                 {
                     TextAsset t = Resources.Load<TextAsset>(EmbeddedResource);
+                    a = NewAgent();
                     if (t != null && a.TryLoad(t.bytes))
                     {
-                        LoadedFrom = "gömülü model";
+                        LoadedFrom = FromEmbedded;
                         break;
                     }
+                    a = null;
                 }
             }
-            if (m == AiMode.Trained && LoadedFrom == "yeni (rastgele)")
-                Debug.LogWarning("Eğitimli mod: model bulunamadı, ağ rastgele başlıyor.");
-            nextSave = Time.unscaledTime + SaveEvery;
+            if (a == null)
+            {
+                a = NewAgent();
+                if (m == AiMode.Trained)
+                    Debug.LogWarning("Eğitimli mod: model bulunamadı, ağ rastgele başlıyor.");
+            }
+            if (m == AiMode.Trained)
+                session = a;
             return a;
+        }
+
+        private static DQNAgent NewAgent()
+        {
+            return new DQNAgent(GolemObservation.Size, GolemLayout.ActionCount, GolemLayout.Hidden, LearningRate, Gamma,
+                ModelStore.UntrainedEpsilon, EpsilonMin, EpsilonDecay, BatchSize, Memory, TargetEvery);
         }
 
         public static string WritePath(AiMode m)
@@ -113,11 +131,22 @@ namespace Echoborne.Gameplay
             catch (IOException e) { Debug.LogWarning("Beyin kaydedilemedi: " + e.Message); }
         }
 
-        // eğitim ve testler için: beyni ve sayaçları sıfırlar
+        // Ana menüden yeni oyun: eldeki ağ kendi modunun kaydına yazılır, seçilen modla yeni koşu başlar. Eğitimli modun bu
+        // süreçteki ağı korunur (oyun açıkken oyuncunun öğrettiği kalır); eğitimsiz mod her seferinde rastgele başlar.
+        public static void NewRun(AiMode m)
+        {
+            SaveNow();
+            mode = m;
+            agent = null;
+            Stats.Clear();
+        }
+
+        // eğitim ve testler için: beyni, eğitimli modun bu süreçteki ağını ve sayaçları sıfırlar (oyun yeni açılmış gibi)
         public static void Reset(AiMode m)
         {
             mode = m;
             agent = null;
+            session = null;
             Stats.Clear();
         }
 
@@ -133,6 +162,7 @@ namespace Echoborne.Gameplay
         private static void ResetStatics()
         {
             agent = null;
+            session = null;   // her açılış gömülü modelden (alan yeniden yüklenmese de)
             mode = DefaultMode();
             Learn = true;
             Exploit = false;
