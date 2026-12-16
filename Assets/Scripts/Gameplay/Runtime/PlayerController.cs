@@ -116,6 +116,7 @@ namespace Echoborne.Gameplay
             {
                 dashDirection = moveDir.sqrMagnitude > 0.01f ? moveDir.normalized : transform.forward;
                 dashEndsAt = now + dashDuration;
+                weapons.Interrupt();   // gerili ok yuvarlanırken çıkmasın
             }
             bool dashing = IsDashing;
             health.Invulnerable = dashing;

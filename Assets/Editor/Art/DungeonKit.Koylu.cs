@@ -22,11 +22,13 @@ namespace Echoborne.EditorTools
             public float SeatBack;         // taburenin gövdeye göre geriye kayması (m)
             public float Upright;          // oturuşta öne yığılmanın ne kadarı düzeltilir (0..1)
             public float Reach;            // bu kadar yakından konuşulur
+            public float Sink;             // klibin ayak tabanı yerden bu kadar yukarıda: gövde (ve tabure) iner (m)
+            public float FootPitch;        // oturuşta ayak ucu bu kadar kalkar, topuk yere iner (derece)
         }
 
-        public static readonly Villager Smith = new Villager { Model = "Demirci", Speaker = "Demirci", Section = "demirci", Height = 1.85f, Reach = 2.6f };
-        public static readonly Villager Veteran = new Villager { Model = "Asker", Speaker = "Eski Asker", Section = "asker", Height = 1.8f, Seat = 0.47f, SeatBack = 0.03f, Upright = 0.3f, Reach = 2.5f };
-        public static readonly Villager Hunter = new Villager { Model = "Avci", Speaker = "Avcı", Section = "avci", Height = 1.7f, Seat = 0.47f, SeatBack = 0.02f, Upright = 0.4f, Reach = 2.5f };
+        public static readonly Villager Smith = new Villager { Model = "Demirci", Speaker = "Demirci", Section = "demirci", Height = 1.85f, Reach = 2.6f, Sink = 0.012f };
+        public static readonly Villager Veteran = new Villager { Model = "Asker", Speaker = "Eski Asker", Section = "asker", Height = 1.8f, Seat = 0.47f, SeatBack = 0.03f, Upright = 0.3f, Reach = 2.5f, Sink = -0.012f };
+        public static readonly Villager Hunter = new Villager { Model = "Avci", Speaker = "Avcı", Section = "avci", Height = 1.7f, Seat = 0.47f, SeatBack = 0.02f, Upright = 0.4f, Reach = 2.5f, Sink = 0.008f, FootPitch = 9f };
         public static readonly Villager Merchant = new Villager { Model = "Tuccar", Speaker = "Tüccar", Section = "tuccar", Height = 1.6f, Seat = 0.3f, SeatBack = 0.08f, Upright = 0.65f, Reach = 2.9f };
 
         [MenuItem("Echoborne/Köylüleri kur")]
@@ -46,6 +48,7 @@ namespace Echoborne.EditorTools
             GameObject root = new GameObject(who.Speaker);
             GameObject turner = new GameObject("Gorunus");
             turner.transform.SetParent(root.transform, false);
+            turner.transform.localPosition = Vector3.down * who.Sink;
 
             GameObject body = (GameObject)PrefabUtility.InstantiatePrefab(Load(model), turner.transform);
             body.name = "Govde";
@@ -82,6 +85,8 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(npc, "spine", bone("Spine"));
             ArenaSceneBuilder.SetField(npc, "head", bone("Head"));
             ArenaSceneBuilder.SetField(npc, "turner", turner.transform);
+            ArenaSceneBuilder.SetField(npc, "feet", new[] { bone("LeftFoot"), bone("RightFoot") });
+            ArenaSceneBuilder.SetField(npc, "footPitch", who.FootPitch);
             NpcTalk talk = root.AddComponent<NpcTalk>();
             ArenaSceneBuilder.SetField(talk, "reach", who.Reach);
             ArenaSceneBuilder.SetField(talk, "section", who.Section);
@@ -99,10 +104,11 @@ namespace Echoborne.EditorTools
             g.transform.SetParent(parent, false);
             g.transform.localPosition = new Vector3(0f, 0f, -who.SeatBack);
             Material wood = VillageWood(1), dark = VillageWood(0);
-            Shape(g.transform, PrimitiveType.Cylinder, "Oturak", new Vector3(0f, who.Seat - 0.035f, 0f), new Vector3(0.5f, 0.035f, 0.46f), wood);
+            float seat = who.Seat - who.Sink;   // gövde inince oturak da iner
+            Shape(g.transform, PrimitiveType.Cylinder, "Oturak", new Vector3(0f, seat - 0.035f, 0f), new Vector3(0.5f, 0.035f, 0.46f), wood);
             for (int i = 0; i < 4; i++)
             {
-                float x = i % 2 == 0 ? -1f : 1f, z = i < 2 ? -1f : 1f, h = who.Seat - 0.05f;
+                float x = i % 2 == 0 ? -1f : 1f, z = i < 2 ? -1f : 1f, h = seat - 0.05f;
                 GameObject leg = Shape(g.transform, PrimitiveType.Cube, "Ayak", new Vector3(x * 0.17f, h * 0.5f, z * 0.15f), new Vector3(0.06f, h + 0.02f, 0.06f), dark);
                 leg.transform.localRotation = Quaternion.Euler(-z * 9f, 0f, x * 9f);
             }

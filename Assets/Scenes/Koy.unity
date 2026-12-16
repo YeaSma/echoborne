@@ -8947,7 +8947,7 @@ Transform:
   m_GameObject: {fileID: 141021735}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.008726939, z: 0, w: -0.9999619}
-  m_LocalPosition: {x: 17.4, y: 0.3152955, z: -1.6}
+  m_LocalPosition: {x: 23.8, y: 0.7806283, z: -2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -10287,6 +10287,7 @@ GameObject:
   m_Component:
   - component: {fileID: 172739115}
   - component: {fileID: 172739116}
+  - component: {fileID: 172739117}
   m_Layer: 0
   m_Name: Sinir (cit)
   m_TagString: Untagged
@@ -10330,6 +10331,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3, y: 3, z: 5.7}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &172739117
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172739114}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &173280622
 GameObject:
   m_ObjectHideFlags: 0
@@ -11654,7 +11668,7 @@ Transform:
   m_GameObject: {fileID: 206788996}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.9848078, z: 0, w: -0.17364821}
-  m_LocalPosition: {x: -12.2, y: 0, z: 1.2}
+  m_LocalPosition: {x: -17.6, y: 0.40181932, z: 4.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -16181,6 +16195,7 @@ GameObject:
   m_Component:
   - component: {fileID: 333890529}
   - component: {fileID: 333890530}
+  - component: {fileID: 333890531}
   m_Layer: 0
   m_Name: Sinir Arka Sol
   m_TagString: Untagged
@@ -16224,6 +16239,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 22.2, y: 4, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &333890531
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 333890528}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &337910990
 GameObject:
   m_ObjectHideFlags: 0
@@ -19703,6 +19731,7 @@ GameObject:
   m_Component:
   - component: {fileID: 429091298}
   - component: {fileID: 429091299}
+  - component: {fileID: 429091300}
   m_Layer: 0
   m_Name: Sinir (cit)
   m_TagString: Untagged
@@ -19746,6 +19775,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3, y: 3, z: 29.3}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &429091300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 429091297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &429345016
 GameObject:
   m_ObjectHideFlags: 0
@@ -23744,7 +23786,7 @@ Transform:
   m_GameObject: {fileID: 534192304}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0.34202015, z: 0, w: 0.9396927}
-  m_LocalPosition: {x: 12.4, y: 0, z: 8.6}
+  m_LocalPosition: {x: 18, y: 0.38200957, z: -2.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -49196,6 +49238,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1044813627}
   - component: {fileID: 1044813628}
+  - component: {fileID: 1044813629}
   m_Layer: 0
   m_Name: Sinir Sag Arka
   m_TagString: Untagged
@@ -49239,6 +49282,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 4, z: 5}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1044813629
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1044813626}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &1052295122
 GameObject:
   m_ObjectHideFlags: 0
@@ -61356,6 +61412,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1261856905}
   - component: {fileID: 1261856906}
+  - component: {fileID: 1261856907}
   m_Layer: 0
   m_Name: Sinir Sol Arka
   m_TagString: Untagged
@@ -61399,6 +61456,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.6, y: 4, z: 7}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1261856907
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1261856904}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &1262212075
 GameObject:
   m_ObjectHideFlags: 0
@@ -65906,6 +65976,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1385706056}
   - component: {fileID: 1385706057}
+  - component: {fileID: 1385706058}
   m_Layer: 0
   m_Name: Sinir (cit)
   m_TagString: Untagged
@@ -65949,6 +66020,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3, y: 3, z: 22}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1385706058
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1385706055}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &1386306791
 GameObject:
   m_ObjectHideFlags: 0
@@ -85198,6 +85282,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1959590078}
   - component: {fileID: 1959590079}
+  - component: {fileID: 1959590080}
   m_Layer: 0
   m_Name: Sinir (cit)
   m_TagString: Untagged
@@ -85241,6 +85326,19 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.3, y: 3, z: 12.4}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1959590080
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1959590077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59a6b3136dc03ef4096c1bf9f742f7a4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.ArrowPass
+  reach: 2.5
 --- !u!1 &1964778515
 GameObject:
   m_ObjectHideFlags: 0
@@ -87557,7 +87655,7 @@ Transform:
   m_GameObject: {fileID: 2024630097}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -13.2, y: 0, z: 11.6}
+  m_LocalPosition: {x: -13.4, y: 0, z: 13.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:

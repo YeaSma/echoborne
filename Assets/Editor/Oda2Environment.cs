@@ -71,6 +71,7 @@ namespace Echoborne.EditorTools
             BuildRubble(root, rng);
             BuildEmbers(root);
             LavKit.Volume();
+            ArrowBounds.Apply("Oda2");
         }
 
         // Zemin çatlaklarının yandığı yerler: lav kıyısına yaklaştıkça ve C'nin taşlarının dibinde.

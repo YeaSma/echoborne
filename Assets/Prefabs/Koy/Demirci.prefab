@@ -25,7 +25,7 @@ Transform:
   m_GameObject: {fileID: 8023988521023956396}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: -0.012, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -109,6 +109,10 @@ MonoBehaviour:
   upright: 0
   head: {fileID: 4283446314487175845}
   turner: {fileID: 1622210736515690029}
+  feet:
+  - {fileID: 843826788927991541}
+  - {fileID: 4511985868514132327}
+  footPitch: 0
   noticeRange: 5
   bodyTurn: 35
   headTurn: 40
@@ -229,6 +233,11 @@ Animation:
   m_CorrespondingSourceObject: {fileID: -2272193907538426981, guid: 0c4bf96a8ddcea241be63c993b4e50b5, type: 3}
   m_PrefabInstance: {fileID: 7681528221115198691}
   m_PrefabAsset: {fileID: 0}
+--- !u!4 &843826788927991541 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7002986136108220950, guid: 0c4bf96a8ddcea241be63c993b4e50b5, type: 3}
+  m_PrefabInstance: {fileID: 7681528221115198691}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &2531897750557271207 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -3910990755373119420, guid: 0c4bf96a8ddcea241be63c993b4e50b5, type: 3}
@@ -242,5 +251,10 @@ Transform:
 --- !u!4 &4283446314487175845 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5902986067220592198, guid: 0c4bf96a8ddcea241be63c993b4e50b5, type: 3}
+  m_PrefabInstance: {fileID: 7681528221115198691}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4511985868514132327 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6054964398092168580, guid: 0c4bf96a8ddcea241be63c993b4e50b5, type: 3}
   m_PrefabInstance: {fileID: 7681528221115198691}
   m_PrefabAsset: {fileID: 0}

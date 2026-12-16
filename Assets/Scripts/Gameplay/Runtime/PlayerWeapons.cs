@@ -88,5 +88,12 @@ namespace Echoborne.Gameplay
             Used?.Invoke(Current, true);
             return true;
         }
+
+        // atılma başladı: eldeki silahın yarım kalan hazırlığı bırakılır
+        public void Interrupt()
+        {
+            if (Current != null)
+                Current.Interrupt();
+        }
     }
 }

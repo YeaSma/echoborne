@@ -123,6 +123,10 @@ namespace Echoborne.Gameplay
         private void Burst()
         {
             burst = true;
+            // kabuğun oku tutan kutusu (köke takılı) kalkar: parçalar savrulur, içteki kayanın kendi çarpışması var
+            Collider block = transform.parent != null ? transform.parent.GetComponent<Collider>() : null;
+            if (block != null)
+                block.enabled = false;
             GameSound.Play(Sfx.GolemDagil, rock.transform.position, 1f);
             if (dust != null)
                 dust.Play();

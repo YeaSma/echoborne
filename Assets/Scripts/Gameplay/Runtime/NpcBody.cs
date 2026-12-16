@@ -13,6 +13,8 @@ namespace Echoborne.Gameplay
         [SerializeField] private float upright;            // oturanın belini doğrultur: klipte yüzü masaya giriyordu
         [SerializeField] private Transform head;
         [SerializeField] private Transform turner;         // dönen görünüş
+        [SerializeField] private Transform[] feet;         // ayak bilekleri
+        [SerializeField] private float footPitch;          // oturuşta ayak ucunu kaldırır (derece): klipte topuk havada kalıyordu
         [SerializeField] private float noticeRange = 5f;
         [SerializeField] private float bodyTurn = 35f, headTurn = 40f;   // en çok (derece)
 
@@ -24,6 +26,7 @@ namespace Echoborne.Gameplay
         private bool talking;
         private Transform[] back;                          // Spine, Spine1, Spine2
         private Quaternion[] straight;
+        private Quaternion[] pitched;                      // ayağa son yazılan dönüş
 
         public string Speaker { get { return speaker; } }
         public bool Talking { get { return talking; } }
@@ -85,6 +88,18 @@ namespace Echoborne.Gameplay
             if (upright > 0f)
                 for (int i = 0; i < back.Length; i++)
                     back[i].localRotation = Quaternion.Slerp(back[i].localRotation, straight[i], upright);
+            if (footPitch != 0f && feet != null)
+            {
+                if (pitched == null)
+                    pitched = new Quaternion[feet.Length];
+                for (int i = 0; i < feet.Length; i++)
+                {
+                    if (feet[i].localRotation == pitched[i])
+                        continue;   // klip bu kare yazmadı (oyun durmuş): ayak zaten döndürülmüş, üst üste binmesin
+                    feet[i].Rotate(turner.right, -footPitch, Space.World);
+                    pitched[i] = feet[i].localRotation;
+                }
+            }
             if (seated || player == null)
                 return;
             Vector3 d = player.position - transform.position;

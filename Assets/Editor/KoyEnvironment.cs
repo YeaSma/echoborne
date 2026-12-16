@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using Echoborne.Gameplay;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Random = System.Random;
 
 namespace Echoborne.EditorTools
@@ -50,6 +52,7 @@ namespace Echoborne.EditorTools
             DungeonKit.GrassTufts(root, new Rect(-19f, -13f, 38f, 27f), 15000, GrassDensity, Height);
             DungeonKit.EveningMotes(root, new Vector3(0f, 0.8f, 2f), new Vector2(26f, 16f));
             DungeonKit.EveningVolume();
+            ArrowBounds.Apply("Koy");
         }
 
         // ---------------- zemin ----------------
@@ -246,24 +249,55 @@ namespace Echoborne.EditorTools
             DungeonKit.Window(b, new Vector3(0.95f, 1.75f, -0.44f * 6.34f), 180f);
         }
 
+        // meşeler (x, z, boy, dönüş). Kamera güneyden 40° bakar: oyuncunun girebildiği yerde kamerayla arasına ağaç
+        // girmesin diye (Emre, 2026-12-15) çitin içindeki iki meşe çitin dışına, sol arka köşedeki çam arkaya alındı;
+        // sağdaki meşe evin önünde kalsın diye oradaki çam geriye.
+        private static readonly float[,] Oaks = { { 18f, -2.4f, 6.6f, 40f }, { -17.6f, 4.4f, 5.6f, 200f }, { -22f, 4f, 7.5f, 90f }, { 21f, -5f, 6.5f, 140f } };
+
+        // çamlar (x, z, boy); dönüşleri sıradan
+        private static readonly float[,] Pines =
+        {
+            { -13.4f, 13.6f, 8.5f }, { -4f, 12.9f, 7.2f },
+            { -5.6f, 15f, 9f }, { -9.4f, 16.4f, 10f }, { -12.8f, 18f, 9.5f }, { -2.4f, 17f, 8f },
+            { -17f, 8.8f, 8f }, { -18.6f, 0.6f, 7.5f }, { -17.4f, -6.2f, 6.2f }, { -21.5f, -2f, 8.5f }, { -24f, 10f, 10f }, { -22.5f, 19f, 11f },
+            { 16.9f, 9.4f, 7.6f }, { 23.8f, -2f, 7f }, { 18.6f, -8f, 6.4f }, { 23.4f, 1f, 8.5f }, { 24f, 10.4f, 10f }, { 20f, 14f, 9f },
+            { 7.6f, 19.6f, 7f }, { 14f, 19.4f, 8.5f }, { -9f, 20.6f, 10f }, { -17.5f, 23f, 11f }, { 0.6f, 21.4f, 8.5f }, { 9.4f, 25f, 9f }, { -1f, 27f, 11f },
+            { 18f, 26f, 11f }, { -27f, 15f, 11f }, { 28f, 16f, 11f }, { -27f, 3f, 9f }, { 27.5f, -4f, 8f },
+        };
+
         private static void BuildTrees(GameObject root)
         {
             GameObject g = new GameObject("Agaclar");
             g.transform.SetParent(root.transform, false);
-            // meşeler: biri masanın ardında gölge, biri girişte (x, z, boy, dönüş)
-            float[,] oaks = { { 12.4f, 8.6f, 6.6f, 40f }, { -12.2f, 1.2f, 5.6f, 200f }, { -22f, 4f, 7.5f, 90f }, { 21f, -5f, 6.5f, 140f } };
-            for (int i = 0; i < oaks.GetLength(0); i++)
-                DungeonKit.Tree(g, true, OnGround(oaks[i, 0], oaks[i, 1]), oaks[i, 2], oaks[i, 3], i < 2);
-            float[,] pines =
+            for (int i = 0; i < Oaks.GetLength(0); i++)
+                DungeonKit.Tree(g, true, OnGround(Oaks[i, 0], Oaks[i, 1]), Oaks[i, 2], Oaks[i, 3], i < 2);
+            for (int i = 0; i < Pines.GetLength(0); i++)
+                DungeonKit.Tree(g, false, OnGround(Pines[i, 0], Pines[i, 1]), Pines[i, 2], i * 83f, i < 2);
+        }
+
+        // Kurulu köyde ağaçları yukarıdaki yerlere taşır; köy baştan kurulmaz (ortak malzemeler kirlenmesin).
+        // Batch: Unity -batchmode -projectPath . -executeMethod Echoborne.EditorTools.KoyEnvironment.PlaceTrees -quit
+        public static void PlaceTrees()
+        {
+            Scene scene = EditorSceneManager.OpenScene(KoySceneBuilder.ScenePath, OpenSceneMode.Single);
+            Transform g = GameObject.Find("Koy/Agaclar").transform;
+            int oaks = Oaks.GetLength(0), pines = Pines.GetLength(0);
+            if (g.childCount != oaks + pines)
+                throw new InvalidOperationException("Köyde " + g.childCount + " ağaç var, " + (oaks + pines) + " bekleniyordu.");
+            for (int i = 0; i < g.childCount; i++)
             {
-                { -13.2f, 11.6f, 8.5f }, { -4f, 12.9f, 7.2f }, { -5.6f, 15f, 9f }, { -9.4f, 16.4f, 10f }, { -12.8f, 18f, 9.5f }, { -2.4f, 17f, 8f },
-                { -17f, 8.8f, 8f }, { -18.6f, 0.6f, 7.5f }, { -17.4f, -6.2f, 6.2f }, { -21.5f, -2f, 8.5f }, { -24f, 10f, 10f }, { -22.5f, 19f, 11f },
-                { 16.9f, 9.4f, 7.6f }, { 17.4f, -1.6f, 7f }, { 18.6f, -8f, 6.4f }, { 23.4f, 1f, 8.5f }, { 24f, 10.4f, 10f }, { 20f, 14f, 9f },
-                { 7.6f, 19.6f, 7f }, { 14f, 19.4f, 8.5f }, { -9f, 20.6f, 10f }, { -17.5f, 23f, 11f }, { 0.6f, 21.4f, 8.5f }, { 9.4f, 25f, 9f }, { -1f, 27f, 11f },
-                { 18f, 26f, 11f }, { -27f, 15f, 11f }, { 28f, 16f, 11f }, { -27f, 3f, 9f }, { 27.5f, -4f, 8f },
-            };
-            for (int i = 0; i < pines.GetLength(0); i++)
-                DungeonKit.Tree(g, false, OnGround(pines[i, 0], pines[i, 1]), pines[i, 2], i * 83f, i < 2);
+                Transform t = g.GetChild(i);
+                bool oak = i < oaks;
+                if (t.name != (oak ? "Mese" : "Cam"))
+                    throw new InvalidOperationException(i + ". ağaç " + t.name + ", sıra bozuk.");
+                int k = oak ? i : i - oaks;
+                float[,] list = oak ? Oaks : Pines;
+                t.localPosition = OnGround(list[k, 0], list[k, 1]);
+                t.localRotation = Quaternion.Euler(0f, oak ? Oaks[k, 3] : k * 83f, 0f);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            Debug.Log("[OLCUM] köyün ağaçları yerleştirildi");
         }
 
         // ---------------- küçük şeyler ----------------
