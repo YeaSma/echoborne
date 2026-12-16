@@ -264,10 +264,19 @@ namespace Echoborne.AI.Tests
         }
 
         [Fact]
-        public void Egitimli_mod_once_kendi_kaydini_sonra_gomulu_modeli_okur()
+        public void Egitimli_mod_once_bu_surecteki_agini_sonra_gomulu_modeli_okur()
         {
-            Assert.Equal(new[] { ModelSource.Saved, ModelSource.Embedded }, ModelStore.ReadOrder(AiMode.Trained));
+            // oyun açıkken menüden yeniden seçilince bellekteki ağ sürer; oyun yeni açıldıysa gömülü modelden başlar
+            Assert.Equal(new[] { ModelSource.Session, ModelSource.Embedded }, ModelStore.ReadOrder(AiMode.Trained));
             Assert.Equal(Path.Combine("veri", "egitimli", "golem.bytes"), ModelStore.WritePath("veri", AiMode.Trained));
+        }
+
+        [Fact]
+        public void Diskteki_kayit_hicbir_modda_okunmaz()
+        {
+            // kayıt yalnız yazılır: ikinci açılışta eğitimli mod oyuncunun eski kaydından değil ön eğitimli modelden başlar.
+            // Okunabilen kaynaklar yalnız bellekteki ağ ve gömülü model; diske bakan kaynak yok.
+            Assert.Equal(new[] { ModelSource.Session, ModelSource.Embedded }, (ModelSource[])Enum.GetValues(typeof(ModelSource)));
         }
 
         [Fact]

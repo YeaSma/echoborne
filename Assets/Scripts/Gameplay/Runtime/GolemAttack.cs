@@ -2,13 +2,12 @@ using UnityEngine;
 
 namespace Echoborne.Gameplay
 {
-    // Golemin yere vurma dışındaki bir saldırısı, bir yuva. Ne zaman kullanılacağına beyin karar verir (Golem.TryAttack);
-    // burada yalnız saldırının kendisi var: işareti, hareketi, hasarı, bekleme süresi.
+    // Golemin yere vurma dışındaki bir saldırısı, bir yuva. Ne zaman kullanılacağına DQN ağı karar verir (GolemDqnBrain →
+    // Golem.TryAttack); mesafe kuralı yok. Burada yalnız saldırının kendisi var: işareti, hareketi, hasarı, bekleme süresi.
     [RequireComponent(typeof(Golem))]
     public abstract class GolemAttack : MonoBehaviour
     {
-        [SerializeField] protected float minRange;      // bu uzaklık aralığında işe yarar
-        [SerializeField] protected float maxRange = 4f;
+        [SerializeField] protected float maxRange = 4f;   // hasar alanının en uzak ucu, alt sınıf kendi ölçüsünden hesaplamıyorsa (HitMax)
         [SerializeField] protected float cooldown = 6f;
         [SerializeField] protected float damage = 14f;
 
@@ -33,8 +32,6 @@ namespace Echoborne.Gameplay
         // Hedefe atılan mermiler oyuncunun olduğu yere düşer: onlarda 0…maxRange.
         public virtual float HitMin { get { return 0f; } }
         public virtual float HitMax { get { return maxRange; } }
-
-        public bool Reaches(float distance) { return distance >= minRange && distance <= maxRange; }
 
         internal bool Ready { get { return enabled && timer.IsReady(Time.time); } }
 

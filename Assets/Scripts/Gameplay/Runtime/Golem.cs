@@ -59,7 +59,6 @@ namespace Echoborne.Gameplay
         [Header("Savaş")]
         [SerializeField] private float moveSpeed = 2.4f;
         [SerializeField] private float turnSpeed = 220f;
-        [SerializeField] private float slamRange = 2.6f;          // beynin vuruşa kalktığı uzaklık
         [SerializeField] private float slamImpactOffset = 1.2f;   // yumruğun indiği nokta: golemin bu kadar önü
         [SerializeField] private float slamRadius = 3f;           // indiği noktanın çevresinde hasar alanı
         [SerializeField] private float slamDamage = 14f;
@@ -68,7 +67,7 @@ namespace Echoborne.Gameplay
         [SerializeField] private float slamRecover = 0.45f;
         [SerializeField] private float slamCooldown = 1.8f;
         [SerializeField] private float slamChainRecover = 0.4f;
-        [SerializeField] private SlamStep[] followUps = new SlamStep[0]; // oyuncu hâlâ dibindeyse peş peşe gelen vuruşlar
+        [SerializeField] private SlamStep[] followUps = new SlamStep[0]; // kombo: her vuruştan sonraki kısa pencerede (CanChain) ağ sürdürürse gelen vuruşlar; mesafeye bakılmaz
         [SerializeField] private Transform head;                  // LookAt bunu çevirir; boşsa kafa bakmaz
 
         [Header("Ölüm")]
@@ -122,7 +121,6 @@ namespace Echoborne.Gameplay
         public bool IsAsleep { get; private set; }
         public bool IsSlamming { get { return slamStartedAt >= 0f; } }
         public bool IsAttacking { get { return IsSlamming || current != null; } }
-        public float SlamRange { get { return slamRange; } }
         public Damageable Health { get { return health; } }
         public int SlamHits { get; private set; }
         public int Hits { get; private set; }         // bütün saldırıların isabeti
@@ -326,12 +324,6 @@ namespace Echoborne.Gameplay
             SlamStep step = steps[CanChain ? slamIndex + 1 : 0];
             offset = step.Offset;
             radius = step.Radius;
-        }
-
-        // geçici beynin saldırıya kalktığı uzaklık; hasar alanından dardır (AttackRange'e bakın)
-        public bool AttackReaches(int slot, float distance)
-        {
-            return slot == 0 ? distance <= slamRange * 0.95f : attacks[slot - 1].Reaches(distance);
         }
 
         // en yakın canlı oyuncu; yoksa null

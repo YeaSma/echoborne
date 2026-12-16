@@ -102,16 +102,89 @@ namespace Echoborne.Tests
         [UnityTest]
         public IEnumerator Egitimli_mod_gomulu_modelle_baslar_egitimsiz_mod_rastgele_baslar()
         {
-            // cihazda kayıt yokken eğitimli mod gömülü modeli yükler (keşfi düşük), eğitimsiz mod hiçbir modeli okumaz
+            // eğitimli mod gömülü modeli yükler (keşfi düşük), eğitimsiz mod hiçbir modeli okumaz
             GolemBrainHub.SavePathOverride = Path.Combine(Application.temporaryCachePath, "yok", "golem.bytes");
             GolemBrainHub.Reset(AiMode.Trained);
             Assert.IsTrue(GolemBrainHub.HasEmbeddedModel, "Oyuna gömülü model yok (Assets/Resources/AI/golem.bytes).");
             DQNAgent trained = GolemBrainHub.Agent;   // ağ ilk erişimde kurulur ve yüklenir
-            Assert.AreEqual("gömülü model", GolemBrainHub.LoadedFrom);
+            Assert.AreEqual(GolemBrainHub.FromEmbedded, GolemBrainHub.LoadedFrom);
             Assert.Less(trained.epsilon, 0.5f);
             GolemBrainHub.Reset(AiMode.Untrained);
             Assert.AreEqual(1f, GolemBrainHub.Agent.epsilon);
-            Assert.AreEqual("yeni (rastgele)", GolemBrainHub.LoadedFrom);
+            Assert.AreEqual(GolemBrainHub.FromNothing, GolemBrainHub.LoadedFrom);
+            yield return null;
+        }
+
+        private static DQNAgent BareAgent()
+        {
+            return new DQNAgent(GolemObservation.Size, GolemLayout.ActionCount, GolemLayout.Hidden, 0.002f, 0.97f, 1f, 0.05f, 0.9995f, 32, 100, 500);
+        }
+
+        private static float[] QValues(DQNAgent agent, float[] state)
+        {
+            float[] q;
+            bool random;
+            agent.Act(state, true, out q, out random);
+            return q;
+        }
+
+        [UnityTest]
+        public IEnumerator Egitimli_mod_diskteki_kaydi_okumaz_her_acilista_gomulu_modelden_baslar()
+        {
+            // Önceki açılışın eğitimli kaydı cihazda geçerli bir ağ olarak dursa da okunmaz (Emre, 2026-12-16):
+            // oyun yeni açılmış gibi (Reset) eğitimli mod gömülü modelin ağırlıklarıyla başlar.
+            DQNAgent other = BareAgent();
+            other.epsilon = 0.33f;
+            other.Save(savePath);
+            GolemBrainHub.SavePathOverride = savePath;
+            GolemBrainHub.Reset(AiMode.Trained);
+            DQNAgent agent = GolemBrainHub.Agent;
+            Assert.AreEqual(GolemBrainHub.FromEmbedded, GolemBrainHub.LoadedFrom);
+
+            DQNAgent embedded = BareAgent();
+            Assert.IsTrue(embedded.TryLoad(Resources.Load<TextAsset>(GolemBrainHub.EmbeddedResource).bytes));
+            Assert.AreEqual(embedded.epsilon, agent.epsilon, "Eğitimli mod gömülü modelin keşfiyle başlamadı.");
+            float[] state = new float[GolemObservation.Size];
+            for (int k = 0; k < state.Length; k++)
+                state[k] = Mathf.Sin(k * 1.7f);
+            float[] q = QValues(agent, state), qEmbedded = QValues(embedded, state), qOther = QValues(other, state);
+            CollectionAssert.AreEqual(qEmbedded, q, "Eğitimli mod gömülü modelin ağırlıklarıyla başlamadı.");
+            CollectionAssert.AreNotEqual(qOther, q, "Eğitimli mod diskteki eski kaydı yükledi.");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Oyun_acikken_yeniden_egitimli_baslayinca_ogrendigi_ag_surer()
+        {
+            // Menüden yeni oyun (NewRun): eğitimli modun bu süreçteki ağı sürer, eğitimsiz her seferinde rastgele başlar.
+            // Reset oyunun yeniden açılmasıdır: ağ yine gömülü modelden kurulur.
+            GolemBrainHub.Reset(AiMode.Trained);
+            DQNAgent first = GolemBrainHub.Agent;
+            Assert.AreEqual(GolemBrainHub.FromEmbedded, GolemBrainHub.LoadedFrom);
+            first.epsilon = 0.21f;   // oynarken değişmiş gibi
+
+            GolemBrainHub.NewRun(AiMode.Trained);
+            Assert.AreSame(first, GolemBrainHub.Agent, "Aynı süreçte yeniden eğitimli başlayınca ağ sıfırlandı.");
+            Assert.AreEqual(GolemBrainHub.FromSession, GolemBrainHub.LoadedFrom);
+            Assert.AreEqual(0.21f, GolemBrainHub.Agent.epsilon);
+
+            GolemBrainHub.NewRun(AiMode.Untrained);
+            DQNAgent untrained = GolemBrainHub.Agent;
+            Assert.AreNotSame(first, untrained);
+            Assert.AreEqual(GolemBrainHub.FromNothing, GolemBrainHub.LoadedFrom);
+            Assert.AreEqual(ModelStore.UntrainedEpsilon, untrained.epsilon);
+            GolemBrainHub.NewRun(AiMode.Untrained);
+            Assert.AreNotSame(untrained, GolemBrainHub.Agent, "Eğitimsiz mod yeniden seçilince rastgele başlamadı.");
+
+            GolemBrainHub.NewRun(AiMode.Trained);
+            Assert.AreSame(first, GolemBrainHub.Agent, "Eğitimsiz oyundan sonra eğitimli ağ kayboldu.");
+            GolemBrainHub.Mode = AiMode.Untrained;   // F1 geçişi de aynı ağı korur
+            GolemBrainHub.Mode = AiMode.Trained;
+            Assert.AreSame(first, GolemBrainHub.Agent);
+
+            GolemBrainHub.Reset(AiMode.Trained);
+            Assert.AreNotSame(first, GolemBrainHub.Agent, "Reset eğitimli ağı silmedi.");
+            Assert.AreEqual(GolemBrainHub.FromEmbedded, GolemBrainHub.LoadedFrom);
             yield return null;
         }
 
