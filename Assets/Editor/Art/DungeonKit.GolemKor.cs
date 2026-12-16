@@ -32,9 +32,9 @@ namespace Echoborne.EditorTools
         public string SlamClip = "Vur";
         public float SlamTop = 1.4f, SlamImpact = 1.72f, SlamEnd = 1.74f;
         public float SlamWindup = 0.55f, SlamDrop = 0.12f, SlamRecover = 0.45f;
-        public float SlamRange = 2.6f, SlamOffset = 1.2f, SlamRadius = 3f;
+        public float SlamOffset = 1.2f, SlamRadius = 3f;
         public float SlamCooldown = 1.8f;
-        public SlamStep[] FollowUps = new SlamStep[0];              // oyuncu dibindeyse peş peşe gelen vuruşlar
+        public SlamStep[] FollowUps = new SlamStep[0];              // kombo: vuruş penceresinde ağ sürdürürse gelen vuruşlar
         public Action<GameObject, StoneGolemSpec> Attacks;          // yere vurma dışındaki saldırılar (DungeonKit.Saldirilar.cs)
         public Vector3 CoreLight = new Vector3(0f, 0.449f, 0.408f); // kor ışığının yeri (boy). Yürürken el içinden geçerse el bembeyaz patlar
 
@@ -61,7 +61,7 @@ namespace Echoborne.EditorTools
             CapsuleHeight = 2.07f, CapsuleRadius = 0.58f,
             Health = 90f, TurnSpeed = 360f,
             WalkClip = "YuruHizli", WalkGround = 0.85f,
-            SlamRange = 2.5f, SlamOffset = 1.2f, SlamRadius = 2.8f,
+            SlamOffset = 1.2f, SlamRadius = 2.8f,
             CoreLight = new Vector3(0f, 0.68f, 0.5f),
         };
 
@@ -71,7 +71,7 @@ namespace Echoborne.EditorTools
             CapsuleHeight = 2.6f, CapsuleRadius = 0.75f,
             Health = 200f, Damage = 18f, TurnSpeed = 300f,
             WalkClip = "YuruHizli", WalkGround = 0.91f,
-            SlamRange = 3.9f, SlamOffset = 1.8f, SlamRadius = 3.55f,
+            SlamOffset = 1.8f, SlamRadius = 3.55f,
             Attacks = MobBAttacks,
             CoreLight = new Vector3(0f, 0.68f, 0.5f),
         };
@@ -87,7 +87,7 @@ namespace Echoborne.EditorTools
             Glow = 1.35f, // yüzeyinin %17'si kor (A ve B %6): aynı çarpanda ikisini de bastırıyordu
             SlamClip = "VurTek", SlamImpact = 1.717f, SlamEnd = 2.75f,
             SlamWindup = 0.9f, SlamDrop = 0.16f, SlamRecover = 1.2f,
-            SlamRange = 4.2f, SlamOffset = 2f, SlamRadius = 4f, SlamCooldown = 6f,
+            SlamOffset = 2f, SlamRadius = 4f, SlamCooldown = 6f,
             // Emre: "birinci vuruş tek elle, ikinci (hatta üçüncü) vuruş iki elle". VurCift'te eller 1,13 sn'de 1,5 m önde yere değer
             FollowUps = new[] { BothHands(18f), BothHands(22f) },
             Attacks = BossCAttacks,
@@ -187,7 +187,6 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(golem, "slamWindup", spec.SlamWindup);
             ArenaSceneBuilder.SetField(golem, "slamDrop", spec.SlamDrop);
             ArenaSceneBuilder.SetField(golem, "slamRecover", spec.SlamRecover);
-            ArenaSceneBuilder.SetField(golem, "slamRange", spec.SlamRange);
             ArenaSceneBuilder.SetField(golem, "slamImpactOffset", spec.SlamOffset);
             ArenaSceneBuilder.SetField(golem, "slamRadius", spec.SlamRadius);
             ArenaSceneBuilder.SetField(golem, "slamDamage", spec.Damage);

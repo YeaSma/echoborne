@@ -50,16 +50,16 @@ namespace Echoborne.EditorTools
             Transform glow = Part(root.transform, "Goz Parlamasi", Lump(901), Hot(), false).transform;
 
             GolemLavaBeam beam = root.AddComponent<GolemLavaBeam>();
-            SetAll(beam, ("minRange", 3f), ("maxRange", 12.5f), ("cooldown", 9f), ("damage", 12f), ("streamPrefab", Stream()), ("eye", eye), ("glow", glow));
+            SetAll(beam, ("maxRange", 12.5f), ("cooldown", 9f), ("damage", 12f), ("streamPrefab", Stream()), ("eye", eye), ("glow", glow));
 
             GolemLavaThrow toss = root.AddComponent<GolemLavaThrow>();
-            SetAll(toss, ("minRange", 4f), ("maxRange", 18f), ("cooldown", 10f), ("damage", 30f), ("palm", palm), ("eye", eye),
+            SetAll(toss, ("maxRange", 18f), ("cooldown", 10f), ("damage", 30f), ("palm", palm), ("eye", eye),
                 ("palmBall", Part(root.transform, "Avuc Lavi", Lump(902), Molten(), false).transform),
                 ("pour", Part(root.transform, "Avuca Akan Lav", Tube(), Hot(), false).transform),
                 ("ballPrefab", Ball("LavGullesi", 2.7f, 0.9f, true)));
 
             GolemLavaShower shower = root.AddComponent<GolemLavaShower>();
-            SetAll(shower, ("minRange", 2.5f), ("maxRange", 18f), ("cooldown", 11f), ("damage", 15f), ("muzzles", new[] { eye }), ("glow", glow),
+            SetAll(shower, ("maxRange", 18f), ("cooldown", 11f), ("damage", 15f), ("muzzles", new[] { eye }), ("glow", glow),
                 ("ballPrefab", Ball("LavTopu", 2.3f, 0.85f, false)), ("count", 6), ("spread", 5.5f), ("gap", 3.2f),
                 ("firstShot", 0.8f), ("interval", 0.28f), ("flight", 0.8f), ("apex", 2.6f), ("recover", 0.6f));
         }
