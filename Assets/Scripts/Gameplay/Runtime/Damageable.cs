@@ -27,6 +27,9 @@ namespace Echoborne.Gameplay
         public event Action<float, Vector3> Damaged;
         public event Action<float> Healed;
         public event Action Died;
+        // sahnedeki herkes için tek yerden (ekrandaki sayılar ve barlar)
+        public static event Action<Damageable, float, Vector3> AnyDamaged;
+        public static event Action<Damageable, float> AnyHealed;
 
         private MaterialPropertyBlock block;
         private float flashUntil;
@@ -62,6 +65,7 @@ namespace Echoborne.Gameplay
             flashUntil = Time.time + 0.08f;
             SetFlash(true);
             Damaged?.Invoke(dealt, sourcePosition);
+            AnyDamaged?.Invoke(this, dealt, sourcePosition);
             if (Health.IsDead)
                 Died?.Invoke();
             return dealt;
@@ -72,7 +76,10 @@ namespace Echoborne.Gameplay
         {
             float healed = Health.Heal(amount);
             if (healed > 0f)
+            {
                 Healed?.Invoke(healed);
+                AnyHealed?.Invoke(this, healed);
+            }
             return healed;
         }
 

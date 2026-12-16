@@ -7,6 +7,7 @@ namespace Echoborne.Gameplay
     // Önden ve yukarıdan eğik bakan kamera. Düşman yokken oyuncuya, varken oyuncu ile
     // yakın düşmanların arasına bakar; açıklık büyüdükçe geri çekilir. Hepsi yumuşak geçer.
     [RequireComponent(typeof(Camera))]
+    [DefaultExecutionOrder(-200)]   // sarsıntı, fareyle nişan okunmadan geri alınır
     public class CameraRig : MonoBehaviour
     {
         [SerializeField] private Transform target;
@@ -25,6 +26,14 @@ namespace Echoborne.Gameplay
         private float distanceVelocity;
         private PlayerController player;
         private float yaw, yawVelocity;
+        private readonly ShakeModel shake = new ShakeModel(2.6f);
+        private Vector3 shakeOffset;
+        private bool shaken;
+
+        private const float ShakeReach = 0.22f;                    // en ağır darbede kayma (m)
+        public static float ShakeScale { get; set; } = 1f;         // ayar menüsü bağlanabilir; 0 = kapalı
+        public Vector3 ShakeOffset { get { return shakeOffset; } }   // son çizilen karedeki kayma
+        public void Shake(float trauma) { shake.Add(trauma); }
 
         public float Yaw { get; set; }        // yana dönüş (derece); yan duvardaki kapı açılırken görünsün diye
         public Transform Target { get { return target; } set { target = value; Snap(); } }
@@ -36,6 +45,13 @@ namespace Echoborne.Gameplay
             if (target != null)
                 player = target.GetComponent<PlayerController>();
             Snap();
+        }
+
+        private void Update()
+        {
+            if (shaken)
+                transform.position -= shakeOffset;
+            shaken = false;
         }
 
         private void LateUpdate()
@@ -52,6 +68,13 @@ namespace Echoborne.Gameplay
             distance = Mathf.SmoothDamp(distance, frame.Distance, ref distanceVelocity, distanceSmoothTime);
             yaw = Mathf.SmoothDamp(yaw, Yaw, ref yawVelocity, 0.6f);
             Apply();
+
+            shake.Tick(Time.deltaTime);
+            float reach = shake.Strength * ShakeReach * ShakeScale, t = Time.time * 24f;
+            shakeOffset = transform.right * ((Mathf.PerlinNoise(t, 0.3f) - 0.5f) * 2f * reach)
+                + transform.up * ((Mathf.PerlinNoise(0.7f, t) - 0.5f) * 2f * reach);
+            transform.position += shakeOffset;
+            shaken = true;
         }
 
         private CameraFrame ComputeFrame()
