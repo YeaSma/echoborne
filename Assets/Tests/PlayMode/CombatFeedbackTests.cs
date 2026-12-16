@@ -114,5 +114,39 @@ namespace Echoborne.Tests
             yield return new WaitForSeconds(0.6f);
             Assert.AreEqual(0f, rig.ShakeOffset.magnitude, 1e-4f);
         }
+
+        // Kusur (2026-12-16): oyuncu ölürken üstünde kırmızı "100" çıkıyordu; öldüren darbe kalan cana kırpılır,
+        // sayı vuruşu değil kalan canı gösteriyordu. Yalnız yenen darbelerin sayısı çıkar, ölüm anında sayı çıkmaz.
+        [UnityTest]
+        public IEnumerator Oyuncu_olurken_kalan_can_sayi_olarak_cikmaz()
+        {
+            player.Health.TakeDamage(90f, Vector3.zero);
+            yield return null;
+            Assert.AreEqual("90", CombatFeedback.Instance.LastNumber);
+            int before = ShownNumbers();
+            player.Health.TakeDamage(30f, Vector3.zero);   // kalan 10: öldürür
+            Assert.IsTrue(player.Health.IsDead);
+            yield return null;
+            Assert.AreEqual("90", CombatFeedback.Instance.LastNumber, "Ölüm anında yeni sayı çıktı.");
+            Assert.AreEqual(before, ShownNumbers(), "Ölüm anında yeni sayı çıktı.");
+
+            // tam candan tek darbeyle ölüm (eski "100" karesi)
+            yield return new WaitForSeconds(0.8f);   // eski sayılar söner
+            player.Health.ResetHealth();
+            Assert.AreEqual(0, ShownNumbers());
+            player.Health.TakeDamage(9999f, Vector3.zero);
+            yield return null;
+            Assert.AreEqual(0, ShownNumbers(), "Tam candan ölümde kalan can (100) sayı olarak çıktı.");
+            Assert.AreNotEqual("100", CombatFeedback.Instance.LastNumber);
+        }
+
+        private static int ShownNumbers()
+        {
+            int n = 0;
+            foreach (RectTransform r in CombatFeedback.Instance.GetComponentsInChildren<RectTransform>())
+                if (r.name == "Sayi")
+                    n++;
+            return n;
+        }
     }
 }

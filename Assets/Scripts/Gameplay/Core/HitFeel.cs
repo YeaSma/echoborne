@@ -56,6 +56,10 @@ namespace Echoborne.Gameplay
         // ekranda yazan sayı: küsurat yukarı yuvarlanır, hiçbir isabet 0 görünmez
         public static int Shown(float amount) { return Math.Max(1, (int)Math.Ceiling(amount - 0.001f)); }
 
+        // öldüren darbe kalan cana kırpılır: oyuncuda sayı vuruşu değil kalan canı gösterirdi, çıkmaz.
+        // düşmanda kalır (öldüren vuruşun izi okunsun)
+        public static bool ShowsNumber(bool player, bool killed) { return !(player && killed); }
+
         // ağır vuruş daha büyük yazılır (1..1,6)
         public static float Scale(float amount) { return 1f + 0.6f * Math.Max(0f, Math.Min(1f, (amount - 10f) / 20f)); }
 

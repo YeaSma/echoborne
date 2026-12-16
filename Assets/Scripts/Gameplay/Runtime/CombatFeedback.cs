@@ -90,7 +90,9 @@ namespace Echoborne.Gameplay
         private void OnDamaged(Damageable who, float amount, Vector3 from)
         {
             bool player = who.Team == Team.Player;
-            Show(who, HitRules.Shown(amount).ToString(), player ? Taken : amount >= 18f ? Heavy : Dealt, HitRules.Scale(amount));
+            // oyuncuyu öldüren darbe kalan cana kırpılmıştır ("100" gibi okunur); ölümü ışık ve gövde anlatır
+            if (HitRules.ShowsNumber(player, who.IsDead))
+                Show(who, HitRules.Shown(amount).ToString(), player ? Taken : amount >= 18f ? Heavy : Dealt, HitRules.Scale(amount));
             if (rig != null)
                 rig.Shake(player ? HitRules.TakenTrauma(amount, who.Health.Max) : HitRules.DealtTrauma(amount));
             if (!player && !bars.ContainsKey(who))

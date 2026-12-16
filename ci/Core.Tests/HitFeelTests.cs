@@ -52,6 +52,16 @@ namespace Echoborne.Core.Tests
             Assert.Equal(shown, HitRules.Shown(amount));
         }
 
+        [Theory]
+        [InlineData(true, false, true)]
+        [InlineData(true, true, false)]    // oyuncuyu öldüren darbe: kalan can sayı gibi okunmasın
+        [InlineData(false, true, true)]    // düşmanı öldüren vuruşun sayısı kalır
+        [InlineData(false, false, true)]
+        public void Oyuncuyu_olduren_darbede_sayi_cikmaz(bool player, bool killed, bool shown)
+        {
+            Assert.Equal(shown, HitRules.ShowsNumber(player, killed));
+        }
+
         [Fact]
         public void Agir_vurus_buyuk_yazilir_yenen_darbe_daha_cok_sarsar()
         {
