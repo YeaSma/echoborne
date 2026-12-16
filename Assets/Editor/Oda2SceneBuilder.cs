@@ -38,6 +38,7 @@ namespace Echoborne.EditorTools
             ArenaSceneBuilder.SetField(gate, "spawner", flow.GetComponent<GolemSpawner>());
             ArenaSceneBuilder.SetField(gate, "boss", flow.Boss);
             ArenaSceneBuilder.SetField(gate, "hud", hudComp);
+            LoopBuilder.BossRockIn();   // boss'tan sonra kaya açılır, köye dönülür
 
             Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
             EditorSceneManager.SaveScene(scene, ScenePath);

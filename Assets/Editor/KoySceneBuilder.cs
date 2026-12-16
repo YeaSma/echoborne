@@ -39,6 +39,7 @@ namespace Echoborne.EditorTools
             DebugHud hud = new GameObject("DebugHud").AddComponent<DebugHud>();
             ArenaSceneBuilder.SetField(hud, "player", player.GetComponent<PlayerController>());
             ArenaSceneBuilder.SetField(player.GetComponent<KeyboardMouseInput>(), "aimCamera", cam);
+            LoopBuilder.ArrivalIn();   // ölümden ve boss'tan sonra karşılama
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddLast(ScenePath);

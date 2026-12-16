@@ -399,6 +399,11 @@ namespace Echoborne.EditorTools
                     float half = Mathf.Lerp(0.3f, 1f, v), side = Mathf.Clamp01(1f - Mathf.Abs(dx) / half);
                     return side * side * Mathf.Clamp01(v * 6f) * Mathf.Pow(1f - v, 1.4f);
                 }
+                case "Kure":     // ruh ışığı: yumuşak küre, ortası ak
+                {
+                    float a = Mathf.Clamp01((1f - d) / 0.75f);   // ortası dolu, kenarı yumuşak
+                    return d < 1f ? a * a * (3f - 2f * a) * 0.9f + Mathf.Exp(-d * d / 0.05f) * 0.4f : 0f;
+                }
                 default:         // zerre
                 {
                     float a = Mathf.Clamp01(1f - d);

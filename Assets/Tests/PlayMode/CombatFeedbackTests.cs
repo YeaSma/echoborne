@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Echoborne.Gameplay;
 using NUnit.Framework;
 using UnityEngine;
@@ -55,8 +56,44 @@ namespace Echoborne.Tests
             enemy.TakeDamage(9999f, Vector3.zero);
             yield return null;
             Assert.AreEqual(1, CombatFeedback.Instance.BarCount);
-            yield return new WaitForSeconds(0.6f);
+            yield return new WaitForSeconds(0.15f);
+            // öldüren vuruşun izi okunsun diye bar hemen sönmez
+            Assert.Greater(Part("Can ").GetComponent<CanvasGroup>().alpha, 0.9f, "Ölenin barı hemen söndü.");
+            yield return new WaitForSeconds(0.45f);
             Assert.AreEqual(0, CombatFeedback.Instance.BarCount);
+        }
+
+        // Kareden görülen kusur (2026-12-15): doğan sayı barın üstüne biniyor, art arda gelenler birbirini örtüyordu
+        [UnityTest]
+        public IEnumerator Sayilar_barin_ustunden_dogar_art_arda_gelenler_binmez()
+        {
+            enemy.TakeDamage(10f, Vector3.zero);
+            yield return null;
+            enemy.TakeDamage(18f, Vector3.zero);
+            yield return null;
+            enemy.TakeDamage(10f, Vector3.zero);
+            yield return new WaitForSeconds(0.12f);   // yer açan sayılar yumuşakça kayar
+            RectTransform bar = Part("Can ");
+            float barTop = bar.anchoredPosition.y + bar.sizeDelta.y * 0.5f;
+            List<RectTransform> shown = new List<RectTransform>();
+            foreach (Transform t in bar.parent)
+                if (t.name == "Sayi" && t.gameObject.activeSelf)
+                    shown.Add((RectTransform)t);
+            Assert.AreEqual(3, shown.Count);
+            foreach (RectTransform n in shown)
+                Assert.GreaterOrEqual(n.anchoredPosition.y, barTop, "Sayı barın üstüne bindi.");
+            for (int a = 0; a < shown.Count; a++)
+                for (int b = a + 1; b < shown.Count; b++)
+                    Assert.GreaterOrEqual(Mathf.Abs(shown[a].anchoredPosition.y - shown[b].anchoredPosition.y), 20f, "Art arda gelen sayılar üst üste bindi.");
+        }
+
+        private static RectTransform Part(string prefix)
+        {
+            foreach (RectTransform r in CombatFeedback.Instance.GetComponentsInChildren<RectTransform>())
+                if (r.name.StartsWith(prefix))
+                    return r;
+            Assert.Fail(prefix + " bulunamadı.");
+            return null;
         }
 
         [UnityTest]

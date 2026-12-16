@@ -44,7 +44,7 @@ namespace Echoborne.Gameplay
 
         private void OnGUI()
         {
-            if (player == null || GameFreeze.Active)   // IMGUI öğreticinin üstüne çizilir
+            if (player == null || GameFreeze.Active || SceneTravel.Busy)   // IMGUI öğreticinin ve geçişin üstüne çizilir
                 return;
             if (style == null)
             {

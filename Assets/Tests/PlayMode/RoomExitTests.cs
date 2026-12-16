@@ -152,25 +152,28 @@ namespace Echoborne.Tests
             Assert.IsTrue(RunProgress.Current.HasBow);
         }
 
-        // Beklenen: ölen oyuncu meydana atılır. Meydan yapılana kadar Oda 1'e döner (Emre, 2026-12-14); meydan gelince bu test değişir.
+        // Ölen oyuncu ruh ışığıyla köye, akı kayasının haresine döner (Emre, 2026-12-15); zindana yeniden inince dalgalar baştan
         [UnityTest, Timeout(60000)]
-        public IEnumerator Olen_oyuncu_ilk_odaya_doner()
+        public IEnumerator Olen_oyuncu_isikla_koye_doner()
         {
             yield return SceneManager.LoadSceneAsync("Oda2", LoadSceneMode.Single);
             yield return null;
             PlayerController p = Object.FindAnyObjectByType<PlayerController>();
-            Assert.IsTrue(p.RestartsRun, "Klavyeyle oynayan oyuncu en başa dönmeli.");
+            Assert.IsTrue(p.RestartsRun, "Klavyeyle oynayan oyuncu köye dönmeli.");
             Object.FindAnyObjectByType<GolemSpawner>().AutoRun = false;
             p.Health.TakeDamage(9999f, Vector3.zero);
-            float end = Time.time + 6f;
-            while (SceneManager.GetActiveScene().name != "Arena" && Time.time < end)
+            float end = Time.time + 8f;
+            while (SceneManager.GetActiveScene().name != "Koy" && Time.time < end)
                 yield return null;
-            Assert.AreEqual("Arena", SceneManager.GetActiveScene().name);
+            Assert.AreEqual("Koy", SceneManager.GetActiveScene().name);
+            Assert.AreEqual(1, RunProgress.Current.Deaths);
             while (SceneTravel.Busy)
                 yield return null;
             p = Object.FindAnyObjectByType<PlayerController>();
             Assert.AreEqual(p.Health.Health.Max, p.Health.Health.Current);
-            Assert.AreEqual(ExitState.Fighting, Object.FindAnyObjectByType<RoomExit>().State, "Dalgalar baştan başlamadı.");
+            Vector3 halo = Object.FindAnyObjectByType<SpiritRock>().Halo.position;
+            Assert.Less(Vector2.Distance(new Vector2(p.transform.position.x, p.transform.position.z), new Vector2(halo.x, halo.z)), 0.3f, "Oyuncu harede değil.");
+            Assert.AreEqual(ArrivalReason.Died, Object.FindAnyObjectByType<VillageArrival>().Reason);
         }
 
         [TearDown]

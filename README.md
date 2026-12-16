@@ -2,7 +2,14 @@
 
 Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe öğrenir: aynı silahla oynayan oyuncuya alışır. Boss ölünce beyni bir sonrakine geçer.
 
-> Yapım aşamasında. Hikâye, oynanış, görseller, oynanış videosu ve oynanabilir sürüm bağlantısı eklenecek.
+> Yapım aşamasında. Görseller, oynanış videosu ve oynanabilir sürüm bağlantısı eklenecek.
+
+## Oynanış
+1. Oyun Oda 1'de açılır: siyah ekranda kısa hikâye, sonra öğretici. Dalga dalga gelen taş golemleri yen. Son dalgadan sonra sandıktan anahtar çıkar (ilk seferde ruh yayı da); sağ duvardaki parmaklığı aç, merdivenden Oda 2'ye in.
+2. Oda 2 bir lav mağarasıdır. İndiğin yol kayalarla kapanır, mob dalgaları gelir. Son mob ölünce yerde dağınık yatan taşlar toplanır, boss dirilir.
+3. **Ölürsen** düşüşün bitince ruh kolundan bir ışık yayılır, gövden o ışıkta kaybolur ve ekran aydınlığa geçer. Köyün meydanındaki akı kayası parlar, haresinden yeniden çıkarsın; köylüler her ölümde başka bir şey söyler. Zindan baştan başlar; yay sende kalır, golemlerin öğrendikleri de.
+4. **Boss'u yenince** lav nehrinin kıyısındaki büyük kaya sarsılır, çatlar ve parçalanır; içinden akı kayasının lav eşi çıkıp parlar. Kayaya dokun (E) ya da açılan merdivenden yukarı çık: ikisi de seni ışıkla köye getirir. Köylülerin sözünden sonra teşekkür yazısı çıkar. Oyun köyde sürer, zindan ağzından (E) yeniden inebilirsin.
+5. Köyde dört köylüyle konuşabilirsin (E); her biri sırayla başka bir öğüt verir.
 
 ## Klasörler
 - `Assets/Scripts/AI/Core/`: DQN çekirdeği (`Echoborne.AI`). UnityEngine'e bağlı değildir.
@@ -20,7 +27,7 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 | Sağ tık | Beceri: kılıçla dönen kesik, yayla delici ok |
 | Boşluk | Atılma (o an hasar almaz) |
 | Q | Silah değiştir (ruh yayı Oda 1'in sandığından çıkar) |
-| E | Etkileşim: sandık, kapı, köylüyle konuşma, zindana inme |
+| E | Etkileşim: sandık, kapı, köylüyle konuşma, zindana inme, boss kayasına dokunma |
 | Tık / boşluk / E / sağ ok | Öğreticide sonraki sayfa |
 | Esc ya da basılı tutma | Açılış yazısını geç |
 
@@ -34,7 +41,7 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 - **Diyaloglar:** metinler `Assets/Resources/Dialogue/diyaloglar.json`, portreler aynı köylülerin konsept görsellerinden. Kuralları (`DialogueBook`) CI'da sınanır.
 - **Sesler ve müzik:** hazır örnek kullanılmadı, yapay zekâ yardımıyla koddan sentezlendi. Müzik aynı anda çalan üç katmandır (keşif, savaş, boss); `GameSound` duruma göre kısıp açar.
 - **Arka plan (kaya çukuru, kristaller, zincirler) ve yedek golem:** Editor'da koddan üretilir (`DungeonKit.Backdrop.cs`, `DungeonKit.Golem.cs`).
-- Sahneler `Echoborne > Arena sahnesini kur` ve `Echoborne > Oda 2 sahnesini kur` menüleriyle, köy `Echoborne > Köy sahnesini kur` ile baştan kurulur. Yalnız oyuncunun görünüşü ya da silahları değiştiyse `Echoborne > Oyuncu modelini kur`, yalnız saldırı ayarı değiştiyse `Echoborne > Oda 2 düşmanlarını kur` yeter.
+- Sahneler `Echoborne > Arena sahnesini kur` ve `Echoborne > Oda 2 sahnesini kur` menüleriyle, köy `Echoborne > Köy sahnesini kur` ile baştan kurulur. Ölüm ve dönüş ışığı, köydeki karşılama ve Oda 2'nin boss kayası `Echoborne > Oyun döngüsünü kur` ile kayıtlı sahnelere eklenir (sahneleri baştan kurmaz). Yalnız oyuncunun görünüşü ya da silahları değiştiyse `Echoborne > Oyuncu modelini kur`, yalnız saldırı ayarı değiştiyse `Echoborne > Oda 2 düşmanlarını kur` yeter.
 
 ## Testleri yerelde çalıştırma
 ```

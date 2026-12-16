@@ -18,6 +18,9 @@ namespace Echoborne.Gameplay
         public abstract string Prompt { get; }
         protected abstract void Use();
 
+        // şu an kullanılabilir mi (boss kayası açılmadan dokunulmaz)
+        public virtual bool Ready { get { return true; } }
+
         private void OnEnable() { all.Add(this); }
 
         private void OnDisable()
@@ -27,7 +30,7 @@ namespace Echoborne.Gameplay
                 Focus(null);
         }
 
-        private void Update()
+        protected virtual void Update()
         {
             if (all[0] != this)
                 return;   // seçimi listenin ilki herkes adına yapar
@@ -49,7 +52,7 @@ namespace Echoborne.Gameplay
             {
                 Vector3 d = i.transform.position - from;
                 d.y = 0f;
-                if (d.magnitude > i.reach || d.magnitude >= least)
+                if (!i.Ready || d.magnitude > i.reach || d.magnitude >= least)
                     continue;
                 least = d.magnitude;
                 best = i;

@@ -8,7 +8,9 @@ namespace Echoborne.Gameplay
     // sayısı, hafif kamera sarsıntısı. Kendini kurar, sahnelerde nesnesi yoktur; eğitim ve test koşusunda kapalıdır.
     public class CombatFeedback : MonoBehaviour
     {
-        private const float NumberTime = 0.75f, Rise = 70f, BarHeight = 6f;
+        private const float NumberTime = 0.75f, Rise = 70f, BarHeight = 6f, BarLift = 0.35f;
+        private const float Step = 30f;                            // yeni sayı gelince öncekiler bu kadar (px) yukarı itilir
+        private const float DeadHold = 0.25f, DeadFade = 0.25f;    // ölenin barı: önce durur, öldüren vuruşun izi okunsun
 
         private class Bar
         {
@@ -18,15 +20,16 @@ namespace Echoborne.Gameplay
             public HealthBarModel Model;
             public Collider Body;
             public Golem Golem;
-            public float Width;
+            public float Width, DiedAt = -1f;
         }
 
         private class Number
         {
             public RectTransform Root;
             public Text Text;
+            public Damageable Who;
             public Vector3 At;
-            public float Born = -10f, Scale, Side;
+            public float Born = -10f, Scale, Side, Base, Lift, LiftTo;
             public Color Color;
         }
 
@@ -69,7 +72,8 @@ namespace Echoborne.Gameplay
             for (int i = 0; i < numbers.Length; i++)
             {
                 Number n = numbers[i] = new Number();
-                n.Root = UiKit.Rect("Sayi", canvas, Vector2.zero, Vector2.one * 0.5f, Vector2.zero, new Vector2(240f, 60f));
+                // alt kenarından büyür: doğarken iri olsa da aşağıdaki bara taşmaz
+                n.Root = UiKit.Rect("Sayi", canvas, Vector2.zero, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(240f, 60f));
                 n.Text = UiKit.Label(n.Root, "", UiKit.Body, 34, Color.white, TextAnchor.MiddleCenter);
                 n.Text.fontStyle = FontStyle.Bold;
                 Outline line = n.Root.gameObject.AddComponent<Outline>();
@@ -106,11 +110,19 @@ namespace Echoborne.Gameplay
 
         private void Show(Damageable who, string text, Color color, float scale)
         {
+            // aynı kişinin havadaki sayıları yenisine yer açar: art arda gelenler üst üste binmez
+            foreach (Number o in numbers)
+                if (o.Who == who && Time.time - o.Born < NumberTime)
+                    o.LiftTo += Step * scale;
             Number n = numbers[next];
             next = (next + 1) % numbers.Length;
             Vector3 p = who.transform.position;
-            // bar sayının altında kalsın; art arda gelenler üst üste binmesin
-            n.At = new Vector3(p.x, Top(who, who.GetComponent<Collider>()) + (who.Team == Team.Player ? 0.15f : 0.55f), p.z);
+            // düşmanda sayı barın hemen üstünden doğar, bar hep görünür kalır
+            bool player = who.Team == Team.Player;
+            n.Who = who;
+            n.At = new Vector3(p.x, Top(who, who.GetComponent<Collider>()) + (player ? 0.15f : BarLift), p.z);
+            n.Base = player ? 0f : BarHeight;
+            n.Lift = n.LiftTo = 0f;
             n.Side = (next % 3 - 1) * 26f + Random.Range(-8f, 8f);
             n.Born = Time.time;
             n.Scale = scale;
@@ -167,15 +179,19 @@ namespace Echoborne.Gameplay
                 return false;
             float health = who.Health.Normalized;
             b.Model.Tick(health, Time.deltaTime);
-            // ölende iz boşalana kadar kalır, öldüren vuruş da okunur
+            // ölende bar bir an durur (öldüren vuruşun açık izi okunur), sonra söner
             if (who.IsDead)
-                b.Group.alpha -= Time.deltaTime * 3f;
+            {
+                if (b.DiedAt < 0f)
+                    b.DiedAt = Time.time;
+                b.Group.alpha = 1f - Mathf.Clamp01((Time.time - b.DiedAt - DeadHold) / DeadFade);
+            }
             if (health >= 1f || b.Group.alpha <= 0f)
                 return false;
             b.Fill.rectTransform.sizeDelta = new Vector2(b.Width * b.Model.Fill, BarHeight);
             b.Trail.rectTransform.sizeDelta = new Vector2(b.Width * b.Model.Trail, BarHeight);
             Vector3 p = who.transform.position;
-            bool seen = Place(b.Root, new Vector3(p.x, Top(who, b.Body) + 0.35f, p.z), Vector2.zero);
+            bool seen = Place(b.Root, new Vector3(p.x, Top(who, b.Body) + BarLift, p.z), Vector2.zero);
             b.Root.localScale = seen && (b.Golem == null || !b.Golem.IsAsleep) ? Vector3.one : Vector3.zero;
             return true;
         }
@@ -190,7 +206,8 @@ namespace Echoborne.Gameplay
                 return;
             }
             float up = UiKit.EaseOut(t);
-            bool seen = Place(n.Root, n.At, new Vector2(n.Side * up, Rise * up));
+            n.Lift = Mathf.Lerp(n.Lift, n.LiftTo, 1f - Mathf.Exp(-18f * Time.deltaTime));
+            bool seen = Place(n.Root, n.At, new Vector2(n.Side * up, n.Base + Rise * up + n.Lift));
             // doğarken bir an iri, sonra oturur; sonda söner
             float pop = Mathf.Lerp(1.45f, 1f, UiKit.EaseOut(t / 0.22f));
             n.Root.localScale = seen ? Vector3.one * (n.Scale * pop) : Vector3.zero;
