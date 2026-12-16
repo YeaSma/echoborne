@@ -1,8 +1,35 @@
 # Echoborne
 
-Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe öğrenir: aynı silahla oynayan oyuncuya alışır. Boss ölünce beyni bir sonrakine geçer.
+**▶ Oynanış videosu:** [YouTube](https://youtu.be/-THCz-3bS80) · **🎮 Oyna (Windows):** [itch.io](https://yeasma.itch.io/echoborne)
 
-> Yapım aşamasında. Görseller, oynanış videosu ve oynanabilir sürüm bağlantısı eklenecek.
+Unity 6.3 (URP) ile yapılmış, izometrik kameralı 3D aksiyon oyunu. Düşmanlar taş golemlerdir ve hangi saldırıyı ne zaman yapacaklarına kendi yazdığımız bir **DQN (Deep Q-Network)** karar verir. Golemler oynadıkça öğrenir: başta rastgele davranan golem, dövüştükçe oyuncuya karşı daha uygun hamleler seçmeye başlar.
+
+![Ana menü: golemler eğitimsiz ya da ön eğitimli modelle başlar](docs/01_menu_egitimli_secim.jpg)
+
+## Hikâye
+> Bir kolum etten, öbürü ruhtan.
+> Kardeşim beni bu zindandan çıkarmaya geldi. Beni buldu. Kendisi dönemedi.
+> Bana kılıcı kaldı. Şimdi taşlar uyanıyor. Her dövüşte beni biraz daha öğreniyorlar.
+> Çıkış aşağıda.
+
+Yarı ruh bir kahraman, kardeşinden kalan yadigâr kılıç ve ruh koluyla taşların uyandığı bir zindandan çıkmaya çalışır. Öldüğünde ruh kolundan yayılan ışık onu zindanın üstündeki köye, akı kayasının yanına geri getirir. Köylüler her dönüşte başka bir şey söyler. Demirci, golemlerden düşen korla silahları güçlendirir. Golemler ise öldükçe unutmaz: **Yankı** onları hatırlar.
+
+![Boss C'nin göz hüzmesi](docs/06_boss_goz_huzmesi.jpg)
+
+## Yapay zekâ
+- **Model:** Kendi yazdığımız DQN, dış kütüphane yok (`Assets/Scripts/AI/Core/`, UnityEngine'den bağımsız, CI'da xUnit ile sınanır). Ağ 30 girdi → 64 → 64 → 9 çıktı. Bütün golemler aynı ağı paylaşır. Tamamen yerelde çalışır, API ya da sunucu yok.
+- **Kararlar:** Golem kendi gözünden 30 sayı görür: oyuncunun yeri ve hızı, iki tarafın canı, her saldırının menzil payı ve bekleme süresi, kombo penceresi, oyuncunun silahı ve atılma beklemesi, dört yönde yürünebilir uzaklık (`GolemObservation`). Ağ 9 aksiyondan birini seçer: 5 hareket ve 4 saldırı yuvası. Hangi saldırının yapılacağını yalnız ağ seçer, kural tabanlı karar yoktur. Bekleme süresi dolmadan seçilen saldırı boşa gider ve ceza alır; golem zamanlamayı da böyle öğrenir.
+- **Benzersiz aksiyonlar:** Oda 2'nin mobu (B) yere vurur, kolunu savurur ve sırtından ateş topu yağdırır. Boss (C) üçlü kombo, gözünden lav hüzmesi, lav fırlatma ve lav yağmuru kullanır.
+- **Oynadıkça öğrenme:** Oyun boyunca her karar deneyim belleğine yazılır ve ağ, oyuncuya karşı ödül alan hamleleri pekiştirir (ε-greedy keşif, deneyim tekrarı).
+- **Ana menüde iki başlangıç:**
+  - **Eğitimsiz başla:** Ağ rastgele ağırlıklarla, tam keşifle başlar.
+  - **Eğitimli başla:** Ağ, bizim bot rakibe karşı eğittiğimiz ön eğitimli modelle (`Assets/Resources/AI/golem.bytes`) başlar.
+  
+  İki modda da öğrenme sürer. Eğitimsiz oyun ön eğitimli modelin üstüne asla yazmaz.
+
+![Demirci dükkânı](docs/10_demirci_dukkan.jpg)
+
+![Boss'un yenilgisinden sonra lav akı kayası](docs/12_lav_kayasi.jpg)
 
 ## Ana menü
 Oyun ana menüde açılır (`Assets/Scenes/AnaMenu.unity`, build listesinde ilk sahne). Golemlerin yapay zekâsının nasıl başlayacağı burada seçilir:
@@ -66,3 +93,7 @@ dotnet test ci/Core.Tests/Echoborne.Core.Tests.csproj
 - **İksirler (45 sn, yeniden içmek süreyi yeniler, birikmez):** 1 Öfke (hasar ×1,35), 2 Rüzgâr (hız ×1,3, atılma daha sık), 3 Taş Deri (alınan hasar ×0,6). Gamepad'de d-pad sol, yukarı, sağ. Köye ilk gelişte demirci bir Taş Deri iksirini bedava verir.
 - **Sol alt köşe:** can barı, eldeki silahın becerisi ve atılma (bekleme daireyi saat yönünde doldurur), can barının üstünde 1 2 3 iksir yuvaları (adet ve kalan süre), kor sayacı.
 - Yükseltmeler ve iksirler yalnız klavye-fareyle oynayan oyuncuya işler; eğitim ve ölçüm botunda her çarpan 1'dir, golemin gözlemine iksir girmez. Kor taşı `Echoborne > Kor taşını kur` ile kurulur (`Assets/Resources/KorParcasi.prefab`); dükkân, HUD ve simgeler koddan çizilir (`SmithShop`, `PlayerHud`, `GearIcons`), kurallar `Smithy.cs`'de ve CI'da sınanır.
+
+## Ekip
+- Yunus Emre Asma ([@YeaSma](https://github.com/YeaSma))
+- Eren Köse ([@LilCherries](https://github.com/LilCherries))
