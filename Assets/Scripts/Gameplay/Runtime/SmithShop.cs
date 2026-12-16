@@ -4,32 +4,37 @@ using UnityEngine.UI;
 
 namespace Echoborne.Gameplay
 {
-    // Demirci dükkânı (Emre: "silahlar ona götürülüp parayla geliştirilir"): solda silah kademeleri, sağda iksirler.
-    // Demirciyle konuşma bitince açılır, oyun durur. Fare, klavye ve gamepad: W/S seç, A/D sütun, Enter al; Esc, E, sağ tık kapatır.
+    // Demirci dükkânı (Emre: "silahlar ona götürülüp parayla geliştirilir"): tek sütunda önce silah kademeleri, sonra iksirler.
+    // Kart dövme demir çerçeveli; solunda, karta yaslanmış demircinin görseli ve ocak ışığı (Emre, 2026-12-15: "dükkânın kendi temasını taşımalı").
+    // Her satır aynı boyda: simge kuyusu, ad, tek satır ayrıntı, kademe/çanta noktaları, aynı hizada tek boy fiyat düğmesi.
+    // Demirciyle konuşma bitince açılır, oyun durur. Fare, klavye ve gamepad: W/S seç, Enter al; Esc, E, sağ tık kapatır.
     // Kapatan basış oyuna geçmez (GameFreeze.BlocksInput). Yalnız klavye-fare oyuncusunda; bot ve batch koşuda hiç açılmaz.
     public class SmithShop : MonoBehaviour
     {
         public const int Rows = 5;   // 0 kılıç, 1 yay, 2 Öfke, 3 Rüzgâr, 4 Taş Deri
-        private const float Enter = 0.2f, Leave = 0.12f, Deaf = 0.25f, Width = 1300f, Height = 740f;
+        private const float Enter = 0.2f, Leave = 0.12f, Deaf = 0.25f, Width = 980f, Height = 760f;
+        private const float RowWidth = 900f, RowHeight = 92f, RowGap = 8f, Well = 72f, ButtonWidth = 184f, ButtonHeight = 48f;
+        private const float SmithWidth = 480f, SmithHeight = 640f, Overlap = 40f;
 
         public static bool ForceInBatch { get; set; }      // test ve kare çekimi için
         public static SmithShop Current { get; private set; }
 
+        private static readonly Color Short = new Color(1f, 0.62f, 0.48f);   // eksik kor
+
         private class Row
         {
             public RectTransform Root, Button;
-            public Image Focus, ButtonFill, Flash;
-            public Text Price, Note, Name, Now, Next;
+            public Image Focus, Flash, Plate, Icon;
+            public Text Price, Note, Name, Detail, Caption;
             public Image[] Dots;
-            public RawImage Picture;
-            public CanvasGroup ButtonGroup;
             public float FlashAt = -10f, ShakeAt = -10f;
         }
 
         private readonly Row[] rows = new Row[Rows];
         private PlayerController player;
         private CanvasGroup all;
-        private RectTransform card;
+        private RectTransform card, smith;
+        private Image forge;
         private Text embers;
         private RectTransform emberPill;
         private Vector2 lastMouse;
@@ -41,8 +46,11 @@ namespace Echoborne.Gameplay
         public int Focus { get { return focus; } }
         public string Note(int row) { return rows[row].Note.text; }
         public string Price(int row) { return rows[row].Price.text; }
-        public float ButtonAlpha(int row) { return rows[row].ButtonGroup.alpha; }
+        public string Detail(int row) { return rows[row].Detail.text; }
+        public bool Lit(int row) { return rows[row].Plate.sprite == UiKit.Plaque; }   // pirinç: kor yetiyor
         public RectTransform ButtonRect(int row) { return rows[row].Button; }
+        public RectTransform CardRect { get { return card; } }
+        public RectTransform SmithRect { get { return smith; } }
 
         public static bool Allowed(PlayerController p) { return p != null && p.RestartsRun && (ForceInBatch || !Application.isBatchMode); }
 
@@ -93,40 +101,38 @@ namespace Echoborne.Gameplay
             {
                 Row r = rows[i];
                 Deal d;
-                int price;
+                int price, have;
+                Color on;
                 if (i < 2)
                 {
                     Gear g = i == 0 ? Gear.Sword : Gear.Bow;
-                    int level = run.Level(g);
+                    have = run.Level(g);
                     d = Smithy.CanUpgrade(run, g);
-                    price = Smithy.UpgradePrice(level);
-                    for (int k = 0; k < r.Dots.Length; k++)
-                        r.Dots[k].color = k < level ? UiKit.Gold : new Color(1f, 1f, 1f, 0.16f);
-                    r.Now.text = level > 0 ? "Şimdi: hasar " + Smithy.PercentText(Smithy.Bonus(g, level)) : "Şimdi: dövüldüğü gibi";
-                    r.Next.text = level < Smithy.MaxLevel ? "Sonraki: hasar " + Smithy.PercentText(Smithy.Bonus(g, level + 1)) : "Daha iyisi dövülmez.";
-                    if (d == Deal.Locked)
-                    {
-                        r.Now.text = "Sandıkta duruyor.";
-                        r.Next.text = "Önce zindandan yayı al.";
-                    }
-                    r.Picture.color = d == Deal.Locked ? new Color(0.35f, 0.35f, 0.38f, 0.55f) : Color.white;
+                    price = Smithy.UpgradePrice(have);
+                    on = UiKit.Brass;
+                    r.Detail.text = d == Deal.Locked ? "Önce zindanda yayı bul." : Smithy.LevelText(g, have);
+                    r.Icon.color = d == Deal.Locked ? new Color(UiKit.Ink.r, UiKit.Ink.g, UiKit.Ink.b, 0.25f) : UiKit.Ink;
+                    r.Name.color = d == Deal.Locked ? UiKit.Dim : UiKit.Ink;
                 }
                 else
                 {
                     Potion p = (Potion)(i - 2);
+                    have = run.Belt.Count(p);
                     d = Smithy.CanBuy(run, p);
                     price = Smithy.PotionPrice;
-                    for (int k = 0; k < r.Dots.Length; k++)
-                        r.Dots[k].color = k < run.Belt.Count(p) ? GearIcons.Potion(p) : new Color(1f, 1f, 1f, 0.16f);
-                    r.Now.text = "Çantada " + run.Belt.Count(p) + " / " + PotionBelt.MaxCarry;
+                    on = GearIcons.Potion(p);
                 }
+                for (int k = 0; k < r.Dots.Length; k++)
+                    r.Dots[k].color = k < have ? on : new Color(1f, 1f, 1f, 0.14f);
+
                 bool buyable = d == Deal.Ok || d == Deal.Poor;
                 r.Button.gameObject.SetActive(buyable);
-                r.Price.text = price + " kor";
-                r.ButtonGroup.alpha = d == Deal.Ok ? 1f : 0.38f;
-                r.ButtonFill.color = d == Deal.Ok ? UiKit.Gold : new Color(0.3f, 0.28f, 0.25f);
-                r.Note.text = d == Deal.Poor ? "kor yetmiyor" : d == Deal.Top ? "en üst kademe" : d == Deal.Full ? "çanta dolu" : "";
-                r.Note.color = d == Deal.Poor ? new Color(1f, 0.55f, 0.45f, 0.9f) : UiKit.Dim;
+                r.Price.text = Smithy.PriceText(price, run.Embers);
+                bool ok = d == Deal.Ok;
+                r.Plate.sprite = ok ? UiKit.Plaque : UiKit.Slab;
+                r.Price.color = ok ? UiKit.Engraved : Short;
+                r.Price.GetComponent<Shadow>().enabled = ok;
+                r.Note.text = d == Deal.Top ? "En üst kademe" : d == Deal.Full ? "Çanta dolu" : d == Deal.Locked ? "Kilitli" : "";
             }
         }
 
@@ -152,130 +158,138 @@ namespace Echoborne.Gameplay
 
         private void Build()
         {
-            Vector2 mid = Vector2.one * 0.5f, top = new Vector2(0.5f, 1f), left = new Vector2(0f, 0.5f);
+            Vector2 mid = Vector2.one * 0.5f, left = new Vector2(0f, 0.5f), tl = new Vector2(0f, 1f);
             Canvas = UiKit.Canvas("Canvas", transform, 80);
             RectTransform root = UiKit.Fill("Dukkan", Canvas.transform);
             all = root.gameObject.AddComponent<CanvasGroup>();
-            UiKit.Image(UiKit.Fill("Karartma", root), null, new Color(0.01f, 0.012f, 0.018f, 0.62f));
-            UiKit.Image(UiKit.Rect("Isik", root, mid, mid, new Vector2(0f, 20f), new Vector2(1900f, 1200f)), UiKit.Soft, Alpha(UiKit.Gold, 0.1f));
+            UiKit.Image(UiKit.Fill("Karartma", root), null, new Color(0.01f, 0.01f, 0.012f, 0.66f));
 
-            card = UiKit.Rect("Kart", root, mid, mid, new Vector2(0f, 6f), new Vector2(Width, Height));
-            UiKit.Image(card, UiKit.Round, Alpha(UiKit.Panel, 0.97f));
-            UiKit.Image(UiKit.Fill("Cerceve", card), UiKit.Ring, Alpha(UiKit.Gold, 0.42f));
+            // demirci ve kart birlikte ortalanır: demirci solda, sağ kenarı kartın altına girer
+            float group = SmithWidth + Width - Overlap, cardX = -group * 0.5f + SmithWidth - Overlap + Width * 0.5f, cardY = 6f;
+            float bottom = cardY - Height * 0.5f;
+            forge = UiKit.Image(UiKit.Rect("Ocak", root, mid, mid, new Vector2(-group * 0.5f + SmithWidth * 0.5f, bottom + 140f), new Vector2(900f, 640f)), UiKit.Soft, Alpha(UiKit.Ember, 0.2f));
+            smith = SmithPicture(root, new Vector2(-group * 0.5f + SmithWidth * 0.5f, bottom), new Vector2(SmithWidth, SmithHeight));
 
-            Text title = UiKit.Label(UiKit.Rect("Baslik", card, new Vector2(0f, 1f), left, new Vector2(64f, -62f), new Vector2(600f, 70f)),
-                "Demirci", UiKit.Title, 56, UiKit.Gold, TextAnchor.MiddleLeft);
+            card = UiKit.Rect("Kart", root, mid, mid, new Vector2(cardX, cardY), new Vector2(Width, Height));
+            UiKit.Image(UiKit.Rect("Golge", card, mid, mid, new Vector2(0f, -14f), new Vector2(Width + 160f, Height + 160f)), UiKit.Soft, new Color(0f, 0f, 0f, 0.6f));
+            UiKit.Framed(UiKit.Fill("Govde", card), 1f, 1f);   // saydam levhada arkadaki taşlar okunuyordu
+            // ocak tarafından vuran sıcak ışık
+            UiKit.Image(UiKit.Rect("Sicak", card, new Vector2(0f, 0f), mid, new Vector2(40f, 120f), new Vector2(900f, 700f)), UiKit.Soft, Alpha(UiKit.Ember, 0.07f));
+
+            // başlık: kartın üst kenarına perçinlenmiş pirinç levha
+            RectTransform plaque = UiKit.Rect("Levha", card, tl, left, new Vector2(40f, -4f), new Vector2(248f, 66f));
+            UiKit.Sheet(plaque, UiKit.Plaque, 1f, Color.white);
+            Text title = UiKit.Label(UiKit.Fill("Ad", plaque), "Demirci", UiKit.Title, 40, UiKit.Engraved, TextAnchor.MiddleCenter);
             title.fontStyle = FontStyle.Bold;
-            UiKit.Label(UiKit.Rect("Soz", card, new Vector2(0f, 1f), left, new Vector2(300f, -66f), new Vector2(560f, 40f)),
-                "Kor getir, ağzını açayım.", UiKit.Body, 24, UiKit.Dim, TextAnchor.MiddleLeft).fontStyle = FontStyle.Italic;
+            UiKit.Engrave(title);
+            UiKit.Label(UiKit.Rect("Soz", card, tl, left, new Vector2(48f, -66f), new Vector2(560f, 32f)),
+                "Kor getir, gerisini örs halleder.", UiKit.Body, 21, UiKit.Dim, TextAnchor.MiddleLeft).fontStyle = FontStyle.Italic;
 
-            emberPill = UiKit.Rect("Kor", card, Vector2.one, new Vector2(1f, 0.5f), new Vector2(-56f, -62f), new Vector2(196f, 54f));
-            UiKit.Image(emberPill, UiKit.Round, new Color(0.12f, 0.07f, 0.04f, 0.95f));
-            UiKit.Image(UiKit.Fill("Cerceve", emberPill), UiKit.Ring, new Color(1f, 0.55f, 0.2f, 0.5f));
-            UiKit.Image(UiKit.Rect("Isik", emberPill, left, mid, new Vector2(32f, 0f), new Vector2(70f, 70f)), UiKit.Soft, new Color(1f, 0.5f, 0.15f, 0.4f));
-            UiKit.Image(UiKit.Rect("Tas", emberPill, left, mid, new Vector2(32f, 0f), new Vector2(36f, 36f)), GearIcons.EmberStone, Color.white);
-            embers = UiKit.Label(UiKit.Rect("Sayi", emberPill, left, left, new Vector2(60f, 0f), new Vector2(130f, 54f)), "", UiKit.Body, 28, new Color(1f, 0.82f, 0.58f), TextAnchor.MiddleLeft);
+            emberPill = UiKit.Rect("Kor", card, Vector2.one, new Vector2(1f, 0.5f), new Vector2(-40f, -50f), new Vector2(170f, 50f));
+            UiKit.Sheet(emberPill, UiKit.Slab, 0.8f, Color.white);
+            UiKit.Image(UiKit.Rect("Isik", emberPill, left, mid, new Vector2(30f, 0f), new Vector2(66f, 66f)), UiKit.Soft, Alpha(UiKit.Ember, 0.45f));
+            UiKit.Image(UiKit.Rect("Tas", emberPill, left, mid, new Vector2(30f, 0f), new Vector2(30f, 30f)), GearIcons.EmberStone, Color.white);
+            embers = UiKit.Label(UiKit.Rect("Sayi", emberPill, left, left, new Vector2(56f, 0f), new Vector2(108f, 50f)), "", UiKit.Body, 26, new Color(1f, 0.82f, 0.58f), TextAnchor.MiddleLeft);
             embers.fontStyle = FontStyle.Bold;
 
-            UiKit.Image(UiKit.Rect("Cizgi", card, new Vector2(0.5f, 1f), mid, new Vector2(0f, -114f), new Vector2(Width - 120f, 2f)), null, Alpha(UiKit.Gold, 0.3f));
-
-            Section("SİLAHLAR", new Vector2(64f, -150f));
-            Section("İKSİRLER · " + (int)PotionBelt.Duration + " SN", new Vector2(720f, -150f));
-            UiKit.Image(UiKit.Rect("Ayrac", card, new Vector2(0f, 1f), new Vector2(0.5f, 1f), new Vector2(690f, -140f), new Vector2(2f, 520f)), null, Alpha(UiKit.Ink, 0.08f));
-
-            LessonArt art = LessonArt.Load();
-            rows[0] = WeaponRow("Yadigâr kılıç", new Vector2(44f, -176f), art != null ? art.Attack : null, new Rect(0.28f, 0.03f, 0.66f, 0.76f));
-            rows[1] = WeaponRow("Ruh yayı", new Vector2(44f, -432f), art != null ? art.Bow : null, new Rect(0.19f, 0.2f, 0.66f, 0.76f));
-            string[] effect = { "Hasar ×1,35", "Hız ×1,3 · sık atılma", "Alınan hasar ×0,6" };
+            // iki bölüm, tek sütun: aynı satır boyu, düğmeler tek hizada
+            float y = -112f;
+            Section("SİLAHLAR", "", y);
+            y -= 24f;
+            rows[0] = WeaponRow("Yadigâr kılıç", GearIcons.Sword, y);
+            rows[1] = WeaponRow("Ruh yayı", GearIcons.Bow, y - (RowHeight + RowGap));
+            y -= 2f * (RowHeight + RowGap) + 26f;
+            Section("İKSİRLER", "her biri " + (int)PotionBelt.Duration + " sn", y);
+            y -= 24f;
+            string[] effect = { "Hasar ×1,35", "Hız ×1,3 · atılma sıklaşır", "Alınan hasar ×0,6" };
             for (int i = 0; i < 3; i++)
-                rows[2 + i] = PotionRow((Potion)i, effect[i], new Vector2(700f, -176f - i * 170f));
+                rows[2 + i] = PotionRow((Potion)i, effect[i], y - i * (RowHeight + RowGap));
 
-            UiKit.Label(UiKit.Rect("Yonerge", card, new Vector2(0.5f, 0f), mid, new Vector2(0f, 34f), new Vector2(Width, 30f)),
-                "W / S: seç     A / D: sütun     Enter: al     Esc · E · sağ tık: kapat", UiKit.Body, 19, Alpha(UiKit.Ink, 0.42f), TextAnchor.MiddleCenter);
+            UiKit.Label(UiKit.Rect("Yonerge", card, new Vector2(0.5f, 0f), mid, new Vector2(0f, 38f), new Vector2(Width, 30f)),
+                "W / S: seç      Enter · tık: al      Esc: kapat", UiKit.Body, 18, Alpha(UiKit.Ink, 0.45f), TextAnchor.MiddleCenter);
         }
 
-        private void Section(string label, Vector2 pos)
+        // demircinin görseli: oranı dosyadan, sağ ve alt kenarı karta doğru söner (görsel değişince yalnız dosya değişir)
+        private static RectTransform SmithPicture(RectTransform parent, Vector2 bottomCenter, Vector2 box)
         {
-            UiKit.Label(UiKit.Rect(label, card, new Vector2(0f, 1f), new Vector2(0f, 0.5f), pos, new Vector2(400f, 30f)),
-                label, UiKit.Body, 20, Alpha(UiKit.Spirit, 0.85f), TextAnchor.MiddleLeft);
+            LessonArt art = LessonArt.Load();
+            Texture2D src = art != null ? art.Smith : null;
+            Vector2 size = box;
+            if (src != null)
+            {
+                float aspect = src.width / (float)src.height;
+                size = aspect > box.x / box.y ? new Vector2(box.x, box.x / aspect) : new Vector2(box.y * aspect, box.y);
+            }
+            RectTransform r = UiKit.Rect("Demirci", parent, Vector2.one * 0.5f, new Vector2(0.5f, 0f), bottomCenter, size);
+            RawImage img = r.gameObject.AddComponent<RawImage>();
+            img.texture = UiKit.Faded(src, 0.28f, 0.2f);
+            img.raycastTarget = false;
+            img.enabled = src != null;
+            return r;
         }
 
-        private Row RowBase(string name, Vector2 pos, Vector2 size)
+        private void Section(string label, string aside, float y)
         {
+            Vector2 tl = new Vector2(0f, 1f), left = new Vector2(0f, 0.5f), right = new Vector2(1f, 0.5f);
+            Text t = UiKit.Label(UiKit.Rect(label, card, tl, left, new Vector2(48f, y), new Vector2(300f, 26f)), label, UiKit.Body, 18, UiKit.Brass, TextAnchor.MiddleLeft);
+            t.fontStyle = FontStyle.Bold;
+            UiKit.Image(UiKit.Rect("Cizgi", card, tl, left, new Vector2(48f + t.preferredWidth + 14f, y), new Vector2(RowWidth - 8f - t.preferredWidth - 14f - (aside.Length > 0 ? 140f : 0f), 2f)),
+                null, Alpha(UiKit.Brass, 0.28f));
+            if (aside.Length > 0)
+                UiKit.Label(UiKit.Rect("Not", card, Vector2.one, right, new Vector2(-40f, y), new Vector2(200f, 26f)), aside, UiKit.Body, 17, UiKit.Dim, TextAnchor.MiddleRight);
+        }
+
+        private Row RowBase(string name, float y, string caption, int dots)
+        {
+            Vector2 tl = new Vector2(0f, 1f), ml = new Vector2(0f, 0.5f), mid = Vector2.one * 0.5f;
             Row r = new Row();
-            r.Root = UiKit.Rect(name, card, new Vector2(0f, 1f), new Vector2(0f, 1f), pos, size);
+            r.Root = UiKit.Rect(name, card, tl, tl, new Vector2(40f, y), new Vector2(RowWidth, RowHeight));
             r.Focus = UiKit.Image(r.Root, UiKit.Round, new Color(1f, 1f, 1f, 0f));
             r.Flash = UiKit.Image(UiKit.Fill("Parlama", r.Root), UiKit.Ring, Alpha(UiKit.Spirit, 0f));
-            return r;
-        }
 
-        private Row WeaponRow(string name, Vector2 pos, Texture2D picture, Rect crop)
-        {
-            Vector2 tl = new Vector2(0f, 1f);
-            Row r = RowBase(name, pos, new Vector2(626f, 240f));
-            RectTransform frame = UiKit.Rect("Resim", r.Root, tl, tl, new Vector2(16f, -16f), new Vector2(250f, 208f));
-            UiKit.Image(frame, UiKit.Round, new Color(0.08f, 0.09f, 0.11f, 1f));
-            UiKit.Image(UiKit.Rect("Isik", frame, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(300f, 260f)), UiKit.Soft, Alpha(UiKit.Spirit, 0.12f));
-            r.Picture = UiKit.Fill("Kare", frame).gameObject.AddComponent<RawImage>();
-            r.Picture.texture = picture;
-            r.Picture.uvRect = crop;
-            r.Picture.raycastTarget = false;
-            UiKit.Image(UiKit.Fill("Cerceve", frame), UiKit.Ring, Alpha(UiKit.Gold, 0.25f));
-            Details(r, name, 290f);
-            r.Dots = new Image[Smithy.MaxLevel];
-            for (int i = 0; i < r.Dots.Length; i++)
-                r.Dots[i] = UiKit.Image(UiKit.Rect("Kademe", r.Root, tl, new Vector2(0.5f, 0.5f), new Vector2(302f + i * 30f, -78f), new Vector2(20f, 20f)), GearIcons.Disc, Color.white);
-            Buy(r, false);
-            return r;
-        }
+            RectTransform well = UiKit.Rect("Kuyu", r.Root, ml, mid, new Vector2(10f + Well * 0.5f, 0f), new Vector2(Well, Well));
+            UiKit.Sheet(well, UiKit.Slab, 0.8f, Color.white);
 
-        private Row PotionRow(Potion p, string effect, Vector2 pos)
-        {
-            Vector2 tl = new Vector2(0f, 1f), mid = Vector2.one * 0.5f;
-            Row r = RowBase(GearIcons.PotionNames[(int)p], pos, new Vector2(560f, 156f));
-            RectTransform bottle = UiKit.Rect("Sise", r.Root, tl, mid, new Vector2(76f, -78f), new Vector2(110f, 110f));
-            UiKit.Image(UiKit.Rect("Isik", bottle, mid, mid, Vector2.zero, new Vector2(150f, 150f)), UiKit.Soft, Alpha(GearIcons.Potion(p), 0.3f));
-            UiKit.Image(UiKit.Rect("Cam", bottle, mid, mid, Vector2.zero, new Vector2(76f, 92f)), GearIcons.Bottle(p), Color.white);
-            Details(r, GearIcons.PotionNames[(int)p] + " iksiri", 150f);
-            r.Next.text = effect;
-            r.Next.fontSize = 20;
-            r.Next.lineSpacing = 0.95f;
-            r.Next.rectTransform.anchoredPosition = new Vector2(150f, -82f);
-            r.Next.rectTransform.sizeDelta = new Vector2(220f, 52f);
-            r.Name.fontSize = 32;
-            r.Name.rectTransform.anchoredPosition = new Vector2(150f, -34f);
-            r.Dots = new Image[PotionBelt.MaxCarry];
-            for (int i = 0; i < r.Dots.Length; i++)
-                r.Dots[i] = UiKit.Image(UiKit.Rect("Adet", r.Root, tl, mid, new Vector2(160f + i * 24f, -132f), new Vector2(15f, 15f)), GearIcons.Disc, Color.white);
-            r.Now.rectTransform.anchoredPosition = new Vector2(150f + 86f, -132f);
-            r.Now.fontSize = 20;
-            Buy(r, true);
-            return r;
-        }
-
-        private static void Details(Row r, string name, float x)
-        {
-            Vector2 tl = new Vector2(0f, 1f), ml = new Vector2(0f, 0.5f);
-            r.Name = UiKit.Label(UiKit.Rect("Ad", r.Root, tl, ml, new Vector2(x, -36f), new Vector2(330f, 46f)), name, UiKit.Title, 36, UiKit.Ink, TextAnchor.MiddleLeft);
+            r.Name = UiKit.Label(UiKit.Rect("Ad", r.Root, tl, ml, new Vector2(104f, -30f), new Vector2(380f, 40f)), name, UiKit.Title, 29, UiKit.Ink, TextAnchor.MiddleLeft);
             r.Name.fontStyle = FontStyle.Bold;
-            r.Now = UiKit.Label(UiKit.Rect("Simdi", r.Root, tl, ml, new Vector2(x, -114f), new Vector2(320f, 32f)), "", UiKit.Body, 22, UiKit.Dim, TextAnchor.MiddleLeft);
-            r.Next = UiKit.Label(UiKit.Rect("Sonraki", r.Root, tl, ml, new Vector2(x, -146f), new Vector2(320f, 32f)), "", UiKit.Body, 22, UiKit.Ink, TextAnchor.MiddleLeft);
+            r.Detail = UiKit.Label(UiKit.Rect("Ayrinti", r.Root, tl, ml, new Vector2(104f, -65f), new Vector2(420f, 28f)), "", UiKit.Body, 19, UiKit.Dim, TextAnchor.MiddleLeft);
+
+            // kademe ya da çanta: üç nokta, altında küçük yazı; düğmenin solunda sabit sütun
+            const float col = RowWidth - ButtonWidth - 12f - 120f;
+            r.Dots = new Image[dots];
+            for (int i = 0; i < dots; i++)
+                r.Dots[i] = UiKit.Image(UiKit.Rect("Nokta", r.Root, tl, mid, new Vector2(col + 36f + i * 24f, -36f), new Vector2(15f, 15f)), GearIcons.Disc, Color.white);
+            r.Caption = UiKit.Label(UiKit.Rect("Alt", r.Root, tl, mid, new Vector2(col + 60f, -62f), new Vector2(120f, 24f)), caption, UiKit.Body, 16, UiKit.Dim, TextAnchor.MiddleCenter);
+
+            // fiyat düğmesi: sağda dikey ortada, hep aynı boy; yoksa yerinde durum yazısı
+            Vector2 at = new Vector2(1f, 0.5f);
+            r.Button = UiKit.Rect("Al", r.Root, at, at, new Vector2(-12f, 0f), new Vector2(ButtonWidth, ButtonHeight));
+            r.Plate = UiKit.Sheet(r.Button, UiKit.Plaque, 0.7f, Color.white);
+            UiKit.Image(UiKit.Rect("Tas", r.Button, ml, mid, new Vector2(30f, 0f), new Vector2(26f, 26f)), GearIcons.EmberStone, Color.white);
+            r.Price = UiKit.Label(UiKit.Rect("Fiyat", r.Button, ml, ml, new Vector2(50f, 0f), new Vector2(ButtonWidth - 58f, ButtonHeight)), "", UiKit.Body, 21, UiKit.Engraved, TextAnchor.MiddleLeft);
+            r.Price.fontStyle = FontStyle.Bold;
+            UiKit.Engrave(r.Price);
+            r.Note = UiKit.Label(UiKit.Rect("Not", r.Root, at, at, new Vector2(-12f, 0f), new Vector2(ButtonWidth, ButtonHeight)), "", UiKit.Body, 18, UiKit.Dim, TextAnchor.MiddleCenter);
+            return r;
         }
 
-        // silahta düğme sağ altta, notu solunda; iksirde düğme sağda ortada, notu altında
-        private static void Buy(Row r, bool potion)
+        private Row WeaponRow(string name, Sprite icon, float y)
         {
-            Vector2 mid = Vector2.one * 0.5f, at = potion ? new Vector2(1f, 0.5f) : new Vector2(1f, 0f);
-            Vector2 corner = potion ? new Vector2(-20f, 10f) : new Vector2(-24f, 22f);
-            r.Button = UiKit.Rect("Al", r.Root, at, potion ? at : new Vector2(1f, 0f), corner, new Vector2(170f, 54f));
-            r.ButtonGroup = r.Button.gameObject.AddComponent<CanvasGroup>();
-            r.ButtonFill = UiKit.Image(r.Button, UiKit.Round, UiKit.Gold);
-            UiKit.Image(UiKit.Rect("Tas", r.Button, new Vector2(0f, 0.5f), mid, new Vector2(30f, 0f), new Vector2(28f, 28f)), GearIcons.EmberStone, Color.white);
-            r.Price = UiKit.Label(UiKit.Rect("Fiyat", r.Button, mid, mid, new Vector2(16f, 0f), new Vector2(120f, 54f)), "", UiKit.Body, 25, new Color(0.08f, 0.06f, 0.04f), TextAnchor.MiddleCenter);
-            r.Price.fontStyle = FontStyle.Bold;
-            r.Note = potion
-                ? UiKit.Label(UiKit.Rect("Not", r.Root, at, mid, new Vector2(corner.x - 85f, corner.y - 44f), new Vector2(220f, 26f)), "", UiKit.Body, 19, UiKit.Dim, TextAnchor.MiddleCenter)
-                : UiKit.Label(UiKit.Rect("Not", r.Root, at, new Vector2(1f, 0.5f), new Vector2(corner.x - 184f, corner.y + 27f), new Vector2(220f, 26f)), "", UiKit.Body, 19, UiKit.Dim, TextAnchor.MiddleRight);
+            Row r = RowBase(name, y, "kademe", Smithy.MaxLevel);
+            RectTransform well = (RectTransform)r.Root.Find("Kuyu");
+            UiKit.Image(UiKit.Rect("Isik", well, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(110f, 110f)), UiKit.Soft, Alpha(UiKit.Spirit, 0.16f));
+            r.Icon = UiKit.Image(UiKit.Rect("Simge", well, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(44f, 44f)), icon, UiKit.Ink);
+            return r;
+        }
+
+        private Row PotionRow(Potion p, string effect, float y)
+        {
+            Row r = RowBase(GearIcons.PotionNames[(int)p] + " iksiri", y, "çantada", PotionBelt.MaxCarry);
+            RectTransform well = (RectTransform)r.Root.Find("Kuyu");
+            UiKit.Image(UiKit.Rect("Isik", well, Vector2.one * 0.5f, Vector2.one * 0.5f, Vector2.zero, new Vector2(110f, 110f)), UiKit.Soft, Alpha(GearIcons.Potion(p), 0.3f));
+            r.Icon = UiKit.Image(UiKit.Rect("Sise", well, Vector2.one * 0.5f, Vector2.one * 0.5f, new Vector2(0f, 1f), new Vector2(40f, 48f)), GearIcons.Bottle(p), Color.white);
+            r.Detail.text = effect;
+            return r;
         }
 
         private static Color Alpha(Color c, float a) { c.a = a; return c; }
@@ -308,27 +322,19 @@ namespace Echoborne.Gameplay
                 return;
             }
 
-            int v = 0, h = 0;
+            int v = 0;
             if (k != null)
             {
                 if (k.wKey.wasPressedThisFrame || k.upArrowKey.wasPressedThisFrame) v = -1;
                 if (k.sKey.wasPressedThisFrame || k.downArrowKey.wasPressedThisFrame) v = 1;
-                if (k.aKey.wasPressedThisFrame || k.leftArrowKey.wasPressedThisFrame) h = -1;
-                if (k.dKey.wasPressedThisFrame || k.rightArrowKey.wasPressedThisFrame) h = 1;
             }
             if (g != null)
             {
                 if (g.dpad.up.wasPressedThisFrame) v = -1;
                 if (g.dpad.down.wasPressedThisFrame) v = 1;
-                if (g.dpad.left.wasPressedThisFrame) h = -1;
-                if (g.dpad.right.wasPressedThisFrame) h = 1;
             }
             if (v != 0)
                 focus = (focus + v + Rows) % Rows;
-            if (h < 0 && focus >= 2)
-                focus = focus == 2 ? 0 : 1;
-            else if (h > 0 && focus < 2)
-                focus = focus == 0 ? 2 : 3;
 
             // fare yalnız kıpırdayınca odağı alır: klavyeyle seçileni üstünde duran imleç çalmasın
             if (m != null)
@@ -358,6 +364,9 @@ namespace Echoborne.Gameplay
             float now = Time.unscaledTime, k = UiKit.EaseOut((now - openedAt) / Enter);
             all.alpha = Closed ? 1f - Mathf.Clamp01((now - closedAt) / Leave) : k;
             card.localScale = Vector3.one * (Closed ? Mathf.Lerp(1f, 0.97f, Mathf.Clamp01((now - closedAt) / Leave)) : Mathf.Lerp(0.95f, 1f, k));
+            smith.localScale = card.localScale;
+            // ocak ateşi: yavaş, küçük titreşim
+            forge.color = Alpha(UiKit.Ember, 0.2f * (1f + 0.08f * Mathf.Sin(now * 5.3f) + 0.05f * Mathf.Sin(now * 12.7f)));
             float paid = 1f - Mathf.Clamp01((now - paidAt) / 0.3f);
             emberPill.localScale = Vector3.one * (1f - 0.08f * paid);
             for (int i = 0; i < Rows; i++)
@@ -365,10 +374,10 @@ namespace Echoborne.Gameplay
                 Row r = rows[i];
                 bool on = i == focus;
                 Color f = r.Focus.color;
-                f.a = Mathf.MoveTowards(f.a, on ? 0.06f : 0f, Time.unscaledDeltaTime / 0.12f);
+                f.a = Mathf.MoveTowards(f.a, on ? 0.05f : 0f, Time.unscaledDeltaTime / 0.12f);
                 r.Focus.color = f;
                 float flash = 1f - Mathf.Clamp01((now - r.FlashAt) / 0.4f);
-                r.Flash.color = Alpha(on ? UiKit.Spirit : UiKit.Gold, Mathf.Max(on ? 0.55f : 0f, flash));
+                r.Flash.color = Alpha(on ? UiKit.Spirit : UiKit.Gold, Mathf.Max(on ? 0.5f : 0f, flash));
                 float shake = 1f - Mathf.Clamp01((now - r.ShakeAt) / 0.3f);
                 r.Button.localScale = Vector3.one * (1f + 0.06f * flash);
                 r.Button.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(shake * 40f) * 3f * shake);

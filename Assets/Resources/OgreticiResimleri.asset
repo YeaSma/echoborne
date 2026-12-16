@@ -17,3 +17,4 @@ MonoBehaviour:
   Spin: {fileID: 2800000, guid: f6552342fd49c4c41a59f6601733aa98, type: 3}
   Run: {fileID: 2800000, guid: 4d850add68d49764cbd1f9660dce744c, type: 3}
   Bow: {fileID: 2800000, guid: 8abf14fc349ad5e4cb0d66736e2cde72, type: 3}
+  Smith: {fileID: 2800000, guid: 51041bc9156044bd90224f26ec5ac678, type: 3}

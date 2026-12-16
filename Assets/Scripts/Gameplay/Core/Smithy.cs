@@ -156,6 +156,22 @@ namespace Echoborne.Gameplay
         }
 
         public static string PercentText(float bonus) { return "+%" + (int)Math.Round(bonus * 100f); }
+
+        // dükkân satırı: "Kademe 1 → 2: hasar +%20 → +%40"; ilk kademede şimdiki değer yazılmaz, en üstte tek değer
+        public static string LevelText(Gear g, int level)
+        {
+            level = Math.Max(0, Math.Min(MaxLevel, level));
+            if (level >= MaxLevel)
+                return "Kademe " + level + ": hasar " + PercentText(Bonus(g, level)) + " · en üst";
+            string next = PercentText(Bonus(g, level + 1));
+            return "Kademe " + level + " → " + (level + 1) + ": hasar " + (level > 0 ? PercentText(Bonus(g, level)) + " → " + next : next);
+        }
+
+        // fiyat düğmesi: yetiyorsa fiyat, yetmiyorsa eksik miktar ("12 kor daha")
+        public static string PriceText(int price, int embers)
+        {
+            return embers >= price ? price + " kor" : (price - Math.Max(0, embers)) + " kor daha";
+        }
     }
 
     // Oyuncu arayüzünün hesapları

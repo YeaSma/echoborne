@@ -399,8 +399,9 @@ namespace Echoborne.Tests
             yield return Click(Center(shop.ButtonRect(0)), MouseButton.Left);
             Assert.AreEqual(1, RunProgress.Current.SwordLevel, "Tıkla yükseltilmedi.");
             Assert.AreEqual(5, RunProgress.Current.Embers);
-            Assert.AreEqual("kor yetmiyor", shop.Note(0));
-            Assert.Less(shop.ButtonAlpha(0), 0.5f, "Yetmeyen korda düğme sönük değil.");
+            Assert.AreEqual("30 kor daha", shop.Price(0), "Yetmeyen korda düğme eksik miktarı söylemiyor.");
+            Assert.AreEqual("", shop.Note(0));
+            Assert.IsFalse(shop.Lit(0), "Yetmeyen korda düğme pirinç (alınabilir) görünüyor.");
             yield return Click(Center(shop.ButtonRect(0)), MouseButton.Left);
             Assert.AreEqual(1, RunProgress.Current.SwordLevel, "Kor yetmeden yükseltildi.");
             Assert.AreEqual(5, RunProgress.Current.Embers);

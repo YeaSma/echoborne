@@ -111,6 +111,19 @@ namespace Echoborne.Core.Tests
         }
 
         [Fact]
+        public void Dukkan_kademe_ve_fiyat_yazilari()
+        {
+            Assert.Equal("Kademe 0 → 1: hasar +%20", Smithy.LevelText(Gear.Sword, 0));
+            Assert.Equal("Kademe 1 → 2: hasar +%20 → +%40", Smithy.LevelText(Gear.Sword, 1));
+            Assert.Equal("Kademe 2 → 3: hasar +%50 → +%80", Smithy.LevelText(Gear.Bow, 2));
+            Assert.Equal("Kademe 3: hasar +%65 · en üst", Smithy.LevelText(Gear.Sword, 3));
+            Assert.Equal("15 kor", Smithy.PriceText(15, 15));
+            Assert.Equal("15 kor", Smithy.PriceText(15, 80));
+            Assert.Equal("30 kor daha", Smithy.PriceText(35, 5));
+            Assert.Equal("12 kor daha", Smithy.PriceText(12, 0));
+        }
+
+        [Fact]
         public void Iksir_en_cok_uc_tasinir()
         {
             RunProgress run = new RunProgress();
