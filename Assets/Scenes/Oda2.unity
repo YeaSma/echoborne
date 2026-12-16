@@ -2565,8 +2565,9 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1590763211}
+  - {fileID: 212262394}
   - {fileID: 426389608}
+  - {fileID: 1943149095}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &107698168
@@ -2611,7 +2612,7 @@ MonoBehaviour:
   team: 0
   maxHealth: 100
   flashRenderers:
-  - {fileID: 1590763210}
+  - {fileID: 212262392}
   flashColor: {r: 3.2, g: 1.3, b: 1.1, a: 1}
 --- !u!143 &107698171
 CharacterController:
@@ -10981,6 +10982,83 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!1001 &212262390
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 107698167}
+    m_Modifications:
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5406721844144122981, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+      propertyPath: m_Name
+      value: Gorunus
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+--- !u!1 &212262391 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6767867732639414212, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 212262390}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &212262392 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 1090406663138917850, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 212262390}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &212262393 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7898194859899967162, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 212262390}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &212262394 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
+  m_PrefabInstance: {fileID: 212262390}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &213831460
 GameObject:
   m_ObjectHideFlags: 0
@@ -21823,7 +21901,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.SwordWeapon
   displayName: "Yadig\xE2r k\u0131l\u0131\xE7"
-  visual: {fileID: 1590763209}
+  visual: {fileID: 212262393}
   swingMoveScale: 0.35
   swingMoveTime: 0.35
   comboDamage:
@@ -73502,78 +73580,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1590312553}
   m_Mesh: {fileID: 4300000, guid: 657650193aa5bb44496d118ee3c396ea, type: 2}
---- !u!1001 &1590763208
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 107698167}
-    m_Modifications:
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 5406721844144122981, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-      propertyPath: m_Name
-      value: Gorunus
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
---- !u!1 &1590763209 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7898194859899967162, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 1590763208}
-  m_PrefabAsset: {fileID: 0}
---- !u!137 &1590763210 stripped
-SkinnedMeshRenderer:
-  m_CorrespondingSourceObject: {fileID: 1090406663138917850, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 1590763208}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &1590763211 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 700684643614592078, guid: 77dd3f8b9d2158446be628b9ed6d50b0, type: 3}
-  m_PrefabInstance: {fileID: 1590763208}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1597588803
 GameObject:
   m_ObjectHideFlags: 0
@@ -88224,6 +88230,63 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1932664600}
   m_Mesh: {fileID: 4300000, guid: ee874e2d54f153a408da21fc9d809462, type: 2}
+--- !u!1 &1943149094
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1943149095}
+  - component: {fileID: 1943149096}
+  m_Layer: 0
+  m_Name: Ruh Yayi
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &1943149095
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1943149094}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 107698167}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1943149096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1943149094}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5a31427d2548aee4b94f892de454d2fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echoborne.Runtime::Echoborne.Gameplay.BowWeapon
+  displayName: "Ruh yay\u0131"
+  visual: {fileID: 212262391}
+  swingMoveScale: 0.35
+  swingMoveTime: 0.35
+  arrowPrefab: {fileID: 8738463646921984222, guid: 48e4ab8dfc9617943ad94bcbd31191aa, type: 3}
+  drawTime: 0.12
+  arrowHeight: 1.2
+  damage: 9
+  attackInterval: 0.45
+  arrowSpeed: 26
+  arrowRange: 16
+  pierceDamage: 24
+  pierceCooldown: 6
 --- !u!1 &1945604227
 GameObject:
   m_ObjectHideFlags: 0

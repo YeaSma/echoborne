@@ -6,7 +6,9 @@
         "UnityEditor.TestRunner",
         "Echoborne.Runtime",
         "Echoborne.Core",
-        "Echoborne.AI.Core"
+        "Echoborne.AI.Core",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Echoborne.Gameplay
 {
-    // Graybox aşaması için geçici ekran bilgisi: can, silah, bekleme süreleri, kontroller.
+    // Graybox aşaması için geçici ekran bilgisi: can, silah, bekleme süreleri. Kontrolleri öğretici anlatır (Lesson).
     // Gerçek arayüz gelince kaldırılacak.
     public class DebugHud : MonoBehaviour
     {
@@ -44,7 +44,7 @@ namespace Echoborne.Gameplay
 
         private void OnGUI()
         {
-            if (player == null)
+            if (player == null || GameFreeze.Active)   // IMGUI öğreticinin üstüne çizilir
                 return;
             if (style == null)
             {
@@ -61,7 +61,7 @@ namespace Echoborne.Gameplay
                 "  (" + (player.Weapons.CurrentIndex + 1) + "/" + player.Weapons.Count + ")\n" +
                 "Beceri: " + Ready(weapon != null ? weapon.SkillCooldown01 : 0f) +
                 "   Atılma: " + Ready(player.DashCooldown01) + "\n\n" +
-                "WASD yürü · fare nişan · sol tık saldırı · sağ tık beceri · boşluk atılma · Q silah · E etkileşim · F1 yapay zekâ modu\n" +
+                "F1: yapay zekâ modu\n" +
                 GolemBrainHub.Summary();
 
             GUI.Label(new Rect(16, 12, 900, 170), text, style);
