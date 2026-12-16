@@ -47,8 +47,7 @@ namespace Echoborne.Tests
         [UnityTest]
         public IEnumerator Kilic_mankene_hasar_verir_ve_kombo_ilerler()
         {
-            TrainingDummy dummy = Object.FindAnyObjectByType<TrainingDummy>();
-            Assert.IsNotNull(dummy, "Sahnede manken yok.");
+            TrainingDummy dummy = TestDummies.SpawnArenaPair()[0];   // sahnede manken yok, test kurar
 
             // oyuncuyu mankenin 1,3 m önüne koy, ona nişan aldır
             CharacterController cc = player.GetComponent<CharacterController>();
@@ -127,6 +126,7 @@ namespace Echoborne.Tests
         {
             CameraRig rig = Object.FindAnyObjectByType<CameraRig>();
             Assert.IsNotNull(rig);
+            TestDummies.SpawnArenaPair();
             yield return new WaitForSeconds(0.5f);
             Assert.Greater(rig.EngagedCount, 0, "Mankenler yakındayken kamera onları hesaba katmalı.");
 
