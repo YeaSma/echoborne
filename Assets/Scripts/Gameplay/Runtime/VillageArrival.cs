@@ -85,8 +85,13 @@ namespace Echoborne.Gameplay
                 arm.Pose(SpiritFade.Arrive(t), arm.Center, 0.3f);
         }
 
-        // konuşma kutusu kapanınca oyuncuyu donuk bırakır: çözmek bizim işimiz
+        // konuşma kutusu kapanınca oyuncuyu donuk bırakır: çözmek bizim işimiz. İlk gelişte demirci ilk iksiri verir.
         private void AfterTalk()
+        {
+            SmithGift.Offer(player, AfterGift);
+        }
+
+        private void AfterGift()
         {
             if (Thanks)
                 ThanksCard.Show(player, Free);

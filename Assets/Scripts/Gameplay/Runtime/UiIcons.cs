@@ -67,9 +67,9 @@ namespace Echoborne.Gameplay
             });
         }
 
-        private static Color Clear(Color c) { return new Color(c.r, c.g, c.b, 0f); }
+        internal static Color Clear(Color c) { return new Color(c.r, c.g, c.b, 0f); }
 
-        private static Color Over(Color under, Color top, float cover)
+        internal static Color Over(Color under, Color top, float cover)
         {
             float a = cover + under.a * (1f - cover);
             if (a <= 0f)
@@ -79,15 +79,15 @@ namespace Echoborne.Gameplay
             return c;
         }
 
-        private static float Cover(float distance) { return Mathf.Clamp01(0.5f - distance); }
+        internal static float Cover(float distance) { return Mathf.Clamp01(0.5f - distance); }
 
-        private static float RoundBox(float x, float y, float halfW, float halfH, float radius)
+        internal static float RoundBox(float x, float y, float halfW, float halfH, float radius)
         {
             float qx = Mathf.Abs(x) - halfW + radius, qy = Mathf.Abs(y) - halfH + radius;
             return new Vector2(Mathf.Max(qx, 0f), Mathf.Max(qy, 0f)).magnitude + Mathf.Min(Mathf.Max(qx, qy), 0f) - radius;
         }
 
-        private static float Polygon(Vector2[] p, float x, float y)
+        internal static float Polygon(Vector2[] p, float x, float y)
         {
             Vector2 at = new Vector2(x, y);
             float best = float.MaxValue;
@@ -103,7 +103,7 @@ namespace Echoborne.Gameplay
         }
 
         // iki kat çözünürlükte çizer: büyük ekranda da keskin kalsın
-        private static Sprite Draw(int w, int h, Func<float, float, Color> paint)
+        internal static Sprite Draw(int w, int h, Func<float, float, Color> paint)
         {
             const int k = 2;
             Texture2D t = new Texture2D(w * k, h * k, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };

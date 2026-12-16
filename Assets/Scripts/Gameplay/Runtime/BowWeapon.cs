@@ -80,7 +80,7 @@ namespace Echoborne.Gameplay
             Transform o = Owner.transform;
             Vector3 from = o.position + Vector3.up * arrowHeight;
             SpiritArrow arrow = Instantiate(arrowPrefab, from, Quaternion.LookRotation(o.forward, Vector3.up));
-            arrow.Fly(Owner, piercing ? pierceDamage : damage, arrowSpeed, arrowRange, piercing);
+            arrow.Fly(Owner, (piercing ? pierceDamage : damage) * DamageScale, arrowSpeed, arrowRange, piercing);
             GameSound.Play(Sfx.Savur1, from, piercing ? 1.3f : 1.7f);
         }
 

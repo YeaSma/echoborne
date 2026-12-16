@@ -22,6 +22,7 @@ namespace Echoborne.Gameplay
         public HealthModel Health { get; private set; }
         public bool IsDead { get { return Health.IsDead; } }
         public bool Invulnerable { get; set; }
+        public float TakenScale { get; set; } = 1f;   // gelen hasarın çarpanı (Taş Deri iksiri); oyuncu her kare yazar
 
         // hasar miktarı ve vuranın konumu
         public event Action<float, Vector3> Damaged;
@@ -58,7 +59,7 @@ namespace Echoborne.Gameplay
             if (Invulnerable || IsDead)
                 return 0f;
 
-            float dealt = Health.TakeDamage(amount);
+            float dealt = Health.TakeDamage(amount * TakenScale);
             if (dealt <= 0f)
                 return 0f;
 
