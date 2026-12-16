@@ -4,8 +4,18 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 
 > Yapım aşamasında. Görseller, oynanış videosu ve oynanabilir sürüm bağlantısı eklenecek.
 
+## Ana menü
+Oyun ana menüde açılır (`Assets/Scenes/AnaMenu.unity`, build listesinde ilk sahne). Golemlerin yapay zekâsının nasıl başlayacağı burada seçilir:
+- **Eğitimsiz başla:** golemler sıfırdan, rastgele bir ağla başlar ve oynadıkça öğrenir.
+- **Eğitimli başla:** golemler her açılışta ön eğitimli modelden (`Assets/Resources/AI/golem.bytes`) başlar, oynadıkça öğrenmeyi sürdürür; oyun açıkken öğrendikleri o oturumda sürer (yeniden başla ya da ana menüden yeniden seçince kalır).
+- **Çıkış.**
+
+İki modda da golemler aynı ağı kullanır ve oyun boyunca öğrenir. Her mod kendi kaydına yazar (`persistentDataPath` altında `egitimsiz/` ve `egitimli/`); bu kayıt açılışta okunmaz, eğitimsiz oyun eğitimli kayda hiç dokunmaz. Seçim fareyle, klavyeyle (W/S ya da oklar, Enter ya da boşluk) ya da gamepad'le yapılır.
+
+Oyun içinde **Esc** (gamepad'de Start) oyunu durdurur: Devam, Yeniden başla (zindanın başına, Oda 1'e döner; yay ve ilerleme kalır, ölüm sayılmaz), Ana menü; altında efekt sesi, müzik ve ekran sarsıntısı ayarları. Ayarlar kalıcıdır. Açılış yazısı, öğretici, konuşma, sahne geçişi ve ölüm ışığı sürerken Esc durdurmaz.
+
 ## Oynanış
-1. Oyun Oda 1'de açılır: siyah ekranda kısa hikâye, sonra öğretici. Dalga dalga gelen taş golemleri yen. Son dalgadan sonra sandıktan anahtar çıkar (ilk seferde ruh yayı da); sağ duvardaki parmaklığı aç, merdivenden Oda 2'ye in.
+1. Ana menüden sonra oyun Oda 1'de açılır: siyah ekranda kısa hikâye, sonra öğretici. Dalga dalga gelen taş golemleri yen. Son dalgadan sonra sandıktan anahtar çıkar (ilk seferde ruh yayı da); sağ duvardaki parmaklığı aç, merdivenden Oda 2'ye in.
 2. Oda 2 bir lav mağarasıdır. İndiğin yol kayalarla kapanır, mob dalgaları gelir. Son mob ölünce yerde dağınık yatan taşlar toplanır, boss dirilir.
 3. **Ölürsen** düşüşün bitince ruh kolundan bir ışık yayılır, gövden o ışıkta kaybolur ve ekran aydınlığa geçer. Köyün meydanındaki akı kayası parlar, haresinden yeniden çıkarsın; köylüler her ölümde başka bir şey söyler. Zindan baştan başlar; yay sende kalır, golemlerin öğrendikleri de.
 4. **Boss'u yenince** lav nehrinin kıyısındaki büyük kaya sarsılır, çatlar ve parçalanır; içinden akı kayasının lav eşi çıkıp parlar. Kayaya dokun (E) ya da açılan merdivenden yukarı çık: ikisi de seni ışıkla köye getirir. Köylülerin sözünden sonra teşekkür yazısı çıkar. Oyun köyde sürer, zindan ağzından (E) yeniden inebilirsin.
@@ -30,6 +40,8 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 | E | Etkileşim: sandık, kapı, köylüyle konuşma, zindana inme, boss kayasına dokunma |
 | Tık / boşluk / E / sağ ok | Öğreticide sonraki sayfa |
 | Esc ya da basılı tutma | Açılış yazısını geç |
+| Esc / gamepad Start | Oyunu durdur, durmuşken devam et |
+| W / S, oklar, Enter / boşluk | Menülerde seç ve onayla; A / D ya da sol / sağ ok ayarı değiştirir |
 
 ## Varlıklar ve kaynaklar
 - **Duvarlar, meşale, mangallı sütun:** [Forma/Sculta](https://github.com/wrong-nebula/sculta) ile koddan modellendi. Kaynak `ArtSource/Forma/` (duvar modülleri `duvar_uret.py` ile tohumdan üretilir), çıktı GLB olarak `Assets/Art/Forma/`, Unity'ye glTFast ile alınır. Renkler Unity'de malzeme adına göre atanır.
@@ -41,7 +53,7 @@ Unity 6.3 (URP) ile geliştirilen 3D boss oyunu. Boss oyuncuyla dövüştükçe 
 - **Diyaloglar:** metinler `Assets/Resources/Dialogue/diyaloglar.json`, portreler aynı köylülerin konsept görsellerinden. Kuralları (`DialogueBook`) CI'da sınanır.
 - **Sesler ve müzik:** hazır örnek kullanılmadı, yapay zekâ yardımıyla koddan sentezlendi. Müzik aynı anda çalan üç katmandır (keşif, savaş, boss); `GameSound` duruma göre kısıp açar.
 - **Arka plan (kaya çukuru, kristaller, zincirler) ve yedek golem:** Editor'da koddan üretilir (`DungeonKit.Backdrop.cs`, `DungeonKit.Golem.cs`).
-- Sahneler `Echoborne > Arena sahnesini kur` ve `Echoborne > Oda 2 sahnesini kur` menüleriyle, köy `Echoborne > Köy sahnesini kur` ile baştan kurulur. Ölüm ve dönüş ışığı, köydeki karşılama ve Oda 2'nin boss kayası `Echoborne > Oyun döngüsünü kur` ile kayıtlı sahnelere eklenir (sahneleri baştan kurmaz). Yalnız oyuncunun görünüşü ya da silahları değiştiyse `Echoborne > Oyuncu modelini kur`, yalnız saldırı ayarı değiştiyse `Echoborne > Oda 2 düşmanlarını kur` yeter.
+- Ana menü sahnesi `Echoborne > Ana menüyü kur` ile kurulur (akı kayası, zemin ve taşlar var olan varlıklardan; arayüz koddan, `MainMenu`, `PauseMenu`). Sahneler `Echoborne > Arena sahnesini kur` ve `Echoborne > Oda 2 sahnesini kur` menüleriyle, köy `Echoborne > Köy sahnesini kur` ile baştan kurulur. Ölüm ve dönüş ışığı, köydeki karşılama ve Oda 2'nin boss kayası `Echoborne > Oyun döngüsünü kur` ile kayıtlı sahnelere eklenir (sahneleri baştan kurmaz). Yalnız oyuncunun görünüşü ya da silahları değiştiyse `Echoborne > Oyuncu modelini kur`, yalnız saldırı ayarı değiştiyse `Echoborne > Oda 2 düşmanlarını kur` yeter.
 
 ## Testleri yerelde çalıştırma
 ```
