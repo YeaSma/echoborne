@@ -15,11 +15,12 @@ namespace Echoborne.Gameplay
         public string Message { get; set; }   // ekranın ortasında geçici yazı
         public string Prompt { get; set; }    // ekranın altında ne yapılacağı (sandık, kapı)
 
-        // GEÇİCİ: ana menü gelene kadar F1 yapay zekâ modunu değiştirir (eğitimsiz ↔ eğitimli). Golemler sıradaki kararda yeni ağa geçer.
+        // Yalnız editörde: F1 yapay zekâ modunu değiştirir (eğitimsiz ↔ eğitimli), golemler sıradaki kararda yeni ağa geçer.
+        // Oyuncu yapısında mod ana menüden seçilir (MainMenu).
         private void Update()
         {
             var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb == null || !kb.f1Key.wasPressedThisFrame)
+            if (!Application.isEditor || kb == null || !kb.f1Key.wasPressedThisFrame)
                 return;
             GolemBrainHub.Mode = GolemBrainHub.Mode == Echoborne.AI.AiMode.Trained ? Echoborne.AI.AiMode.Untrained : Echoborne.AI.AiMode.Trained;
             Message = "Yapay zekâ: " + (GolemBrainHub.Mode == Echoborne.AI.AiMode.Trained ? "eğitimli (" + GolemBrainHub.Agent.epsilon.ToString("0.00") + ")" : "eğitimsiz");
@@ -53,7 +54,7 @@ namespace Echoborne.Gameplay
             }
 
             string text =
-                "F1: yapay zekâ modu\n" +
+                (Application.isEditor ? "F1: yapay zekâ modu\n" : "") +
                 GolemBrainHub.Summary();
 
             GUI.Label(new Rect(16, 12, 900, 170), text, style);

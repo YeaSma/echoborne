@@ -42,13 +42,14 @@ namespace Echoborne.EditorTools
             Debug.Log("[ArenaSceneBuilder] Sahne kuruldu: " + ScenePath);
         }
 
-        // Arena listede başta olur; listedeki öbür sahneler (Oda 2 gibi) korunur
+        // Arena oyunun ilk odasıdır: listede ana menüden hemen sonra (menü yoksa başta); öbür sahneler (Oda 2, köy) korunur
         private static void KeepFirstInBuild(string path)
         {
             System.Collections.Generic.List<EditorBuildSettingsScene> scenes =
                 new System.Collections.Generic.List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             scenes.RemoveAll(s => s.path == path);
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            int at = scenes.Count > 0 && scenes[0].path == MenuSceneBuilder.ScenePath ? 1 : 0;
+            scenes.Insert(at, new EditorBuildSettingsScene(path, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
